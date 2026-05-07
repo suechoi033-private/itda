@@ -1,0 +1,2360 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>People Signal Dashboard</title>
+<style>
+@import url('https://cdn.jsdelivr.net/gh/spoqa/spoqa-han-sans@2.1.2/css/SpoqaHanSansNeo.css');
+
+:root{
+  --navy:#131517;
+  --accent:#1496f5;
+  --bg:#f4f7f8;
+  --card:#fff;
+  --text:#131517;
+  --muted:#6a737d;
+  --border:#d8e4ea;
+  --accentTint1:#6fc4ff;
+  --accentTint2:#d9f0ff;
+  --textTint1:#3a4146;
+  --textTint2:#6b737a;
+  --green:#22c55e;
+  --yellow:#f59e0b;
+  --orange:#ff5e00;
+  --red:#ef4444;
+  --blue:#3b82f6;
+  --purple:#a855f7;
+}
+
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+  font-family:'Spoqa Han Sans Neo','Apple SD Gothic Neo','Noto Sans KR',sans-serif;
+  font-size:13px;line-height:1.5}
+button{font-family:inherit;cursor:pointer}
+input,select{font-family:inherit}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+
+/* ============ Header ============ */
+.header{position:sticky;top:0;z-index:200;background:var(--navy);color:#fff;
+  display:flex;justify-content:space-between;align-items:center;
+  padding:14px 24px;gap:24px}
+.h-left{display:flex;align-items:center;gap:14px}
+.h-logo{width:30px;height:30px;border-radius:8px;background:var(--accent);
+  display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px}
+.h-title{font-size:17px;font-weight:800;letter-spacing:-.3px}
+.h-sub{font-size:11px;color:#aab1b8;margin-top:2px}
+.h-right{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.date-pick{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);
+  color:#fff;padding:6px 10px;border-radius:8px;font-size:12px;
+  color-scheme:dark}
+.dash-tabs{display:flex;background:rgba(255,255,255,.08);border-radius:999px;padding:3px;gap:2px}
+.user-avatar{width:32px;height:32px;border-radius:50%;
+  background:linear-gradient(135deg,#1496f5,#0d7ad8);color:#fff;
+  display:flex;align-items:center;justify-content:center;
+  font-weight:700;font-size:13px;letter-spacing:.3px;
+  cursor:default;user-select:none;
+  border:1.5px solid rgba(255,255,255,.25);
+  flex-shrink:0}
+.dash-tab{background:transparent;border:none;color:#cfd4d8;
+  padding:6px 14px;border-radius:999px;font-size:12px;font-weight:600}
+.dash-tab.active{background:rgba(255,255,255,.18);color:#fff}
+.ref-tag{font-size:11px;color:#9aa1a8}
+
+/* ============ Main ============ */
+.main{padding:20px 24px 80px;max-width:1440px;margin:0 auto}
+
+/* ============ KPI ============ */
+.kpi-row{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--border);border-radius:13px;
+  padding:14px 16px;transition:.15s}
+.kpi.clickable{cursor:pointer}
+.kpi.clickable:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(20,150,245,.15);
+  border-color:var(--accent)}
+.kpi.active{border-color:var(--accent);background:var(--accentTint2)}
+.kpi-lbl{font-size:11px;font-weight:700;color:var(--muted);
+  text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+.kpi-val{font-size:27px;font-weight:800;color:var(--accent);
+  font-variant-numeric:tabular-nums;line-height:1}
+.kpi-val.neg{color:var(--orange)}
+.kpi-sub{font-size:11px;color:var(--muted);margin-top:6px}
+
+/* ============ Card ============ */
+.card{background:var(--card);border:1px solid var(--border);border-radius:13px;
+  margin-bottom:16px;overflow:visible}
+.card-head{display:flex;justify-content:space-between;align-items:center;
+  padding:13px 18px;border-bottom:1px solid var(--border)}
+.card-title{font-size:18px;font-weight:700}
+.card-hint{font-size:12px;color:var(--muted)}
+.card-body{padding:14px 18px}
+
+/* ============ Filter ============ */
+.f-row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.fg{position:relative;min-width:160px;flex:1}
+.fg-lbl{font-size:11px;font-weight:700;color:var(--muted);
+  margin-bottom:4px;letter-spacing:.3px}
+.ft{display:flex;align-items:center;gap:6px;background:#fff;
+  border:1px solid var(--border);border-radius:8px;padding:8px 10px;
+  cursor:pointer;font-size:12px}
+.ft:hover{border-color:var(--accent)}
+.ft-lbl{flex:1;color:var(--text)}
+.ft-bdg{background:var(--accent);color:#fff;font-size:10px;font-weight:700;
+  border-radius:999px;padding:1px 6px;min-width:16px;text-align:center}
+.ft-arr{color:var(--muted);font-size:10px}
+.fdrop{position:absolute;top:calc(100% + 3px);left:0;right:0;
+  background:#fff;border:1px solid var(--border);border-radius:8px;
+  box-shadow:0 6px 20px rgba(0,0,0,.08);z-index:300;
+  padding:8px;display:none}
+.fdrop.open{display:block}
+.fd-srch{width:100%;border:1px solid var(--border);border-radius:6px;
+  padding:6px 8px;font-size:12px;margin-bottom:6px}
+.fdrop-scroll{max-height:200px;overflow-y:auto}
+.fd-opt{display:flex;align-items:center;gap:6px;padding:5px 6px;
+  border-radius:6px;cursor:pointer;font-size:12px}
+.fd-opt:hover{background:var(--accentTint2)}
+.fd-opt input{margin:0}
+.fd-opt span.fd-cnt{margin-left:auto;color:var(--muted);font-size:11px}
+.fd-actions{display:flex;justify-content:flex-end;gap:6px;
+  padding-top:6px;border-top:1px solid var(--border);margin-top:6px}
+.fd-act-cancel,.fd-act-ok{border:none;padding:5px 12px;border-radius:6px;
+  font-size:11px;font-weight:600}
+.fd-act-cancel{background:#f0f0f0;color:var(--muted)}
+.fd-act-ok{background:var(--accent);color:#fff}
+.fd-head{display:flex;justify-content:space-between;align-items:center;
+  margin-bottom:6px;font-size:11px;line-height:1.5}
+.fd-bulk{display:inline-flex;align-items:center;gap:0}
+.fd-link{color:var(--accent);font-weight:700;cursor:pointer;
+  text-decoration:underline;text-underline-offset:2px}
+.fd-link:hover{opacity:.85}
+.fd-sep{color:#cbd5e1;margin:0 6px;font-weight:400}
+.fd-count{color:var(--muted);font-weight:500}
+
+.chips-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
+.chip{background:#e8eeff;color:var(--accent);font-size:11px;font-weight:600;
+  padding:3px 8px 3px 10px;border-radius:999px;display:inline-flex;align-items:center;gap:4px}
+.chip-x{cursor:pointer;font-size:14px;line-height:1;padding:0 2px}
+.reset-btn{background:transparent;border:1px solid var(--border);
+  color:var(--muted);font-size:11px;padding:3px 10px;border-radius:999px}
+.reset-btn:hover{color:var(--accent);border-color:var(--accent)}
+.f-foot-msg{font-size:11px;color:var(--muted);margin-top:8px}
+
+/* ============ Member Table ============ */
+.tbl-wrap{overflow-x:auto}
+.member-tbl{width:100%;border-collapse:collapse;font-size:12px}
+.member-tbl thead th{background:var(--bg);color:var(--muted);
+  font-size:10px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;
+  padding:9px 10px;text-align:left;border-bottom:1px solid var(--border)}
+.member-tbl tbody td{padding:11px 10px;border-bottom:1px solid var(--border);
+  vertical-align:middle}
+.member-tbl tbody tr{cursor:pointer;transition:.1s}
+.member-tbl tbody tr:hover{background:var(--accentTint2)}
+.member-tbl tbody tr.selected{background:var(--accentTint2)}
+.member-tbl tbody tr:last-child td{border-bottom:none}
+.tg-plus{position:relative;border:1.5px solid #D4AF37}
+.tg-plus::after{content:'+';position:absolute;top:-4px;right:-6px;background:#D4AF37;color:#fff;
+  font-size:8px;font-weight:900;line-height:1;padding:2px 3px;border-radius:3px;
+  box-shadow:0 1px 2px rgba(0,0,0,0.15)}
+.tg-badge{display:inline-block;font-size:10px;font-weight:800;
+  padding:2px 7px;border-radius:4px;letter-spacing:.3px}
+.tg-S{background:#fff7e6;color:#b07b00}
+.tg-V{background:#e9f5ff;color:#0c70b8}
+.tg-GR{background:#fdecea;color:#a63b32}
+.signal-dots{display:inline-flex;gap:3px}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.dot.red{background:var(--red)}
+.dot.orange{background:var(--orange)}
+.dot.yellow{background:var(--yellow)}
+.dot.green{background:var(--green)}
+.tag-pill{display:inline-block;font-size:10px;background:#f0f3f6;
+  color:var(--muted);padding:2px 7px;border-radius:999px;margin-right:3px;margin-bottom:2px}
+.tag-pill.red{background:#fdecea;color:#a63b32}
+.tag-pill.orange{background:#fff1e6;color:#a64f00}
+.tag-pill.yellow{background:#fff8e0;color:#856700}
+.tag-pill.watch{background:#f3e8ff;color:#6b21a8;font-weight:600}
+.tag-pill.compexcluded{background:#eef1f4;color:#6a737d;font-style:italic}
+.note-icon{font-size:14px;color:var(--muted)}
+.note-icon.has{color:var(--accent)}
+
+/* ============ Side Panel ============ */
+.panel-overlay{position:fixed;inset:0;background:rgba(19,21,23,.4);
+  z-index:400;display:none}
+.panel-overlay.open{display:block}
+.panel{position:fixed;top:0;right:0;bottom:0;width:560px;max-width:90vw;
+  background:#fff;z-index:401;transform:translateX(100%);
+  transition:.25s ease;overflow-y:auto;
+  box-shadow:-8px 0 24px rgba(0,0,0,.1)}
+.panel.open{transform:translateX(0)}
+.panel-head{position:sticky;top:0;background:#fff;border-bottom:1px solid var(--border);
+  padding:14px 20px;display:flex;justify-content:space-between;align-items:flex-start;
+  z-index:5}
+.panel-name{font-size:20px;font-weight:800;letter-spacing:-.3px}
+.panel-sub{font-size:12px;color:var(--muted);margin-top:3px}
+.panel-close{background:transparent;border:none;font-size:22px;color:var(--muted);
+  padding:0 4px;line-height:1}
+.panel-body{padding:14px 20px}
+.p-card{border:1px solid var(--border);border-radius:10px;padding:12px 14px;
+  margin-bottom:12px}
+.p-card-title{font-size:12px;font-weight:700;color:var(--muted);
+  text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;
+  display:flex;justify-content:space-between;align-items:center}
+.p-card-hint{font-size:11px;color:var(--muted);font-weight:400;text-transform:none}
+
+.profile-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px 14px}
+.profile-row{font-size:12px}
+.profile-row .lbl{color:var(--muted);font-size:11px}
+.profile-row .val{font-weight:600}
+
+.signal-list .signal-item{display:flex;gap:8px;padding:8px 0;
+  border-bottom:1px dashed var(--border)}
+.signal-list .signal-item:last-child{border-bottom:none}
+.signal-list .signal-item .sig-dot{width:18px;font-size:14px;flex-shrink:0;text-align:center}
+.signal-list .signal-item .sig-text{flex:1;font-size:12px}
+.signal-list .signal-item .sig-text b{font-weight:700}
+.signal-list .signal-item .sig-text small{color:var(--muted);font-size:11px;display:block;margin-top:2px}
+.signal-list .signal-item .sig-actions{display:flex;gap:4px;align-items:flex-start}
+.signal-list .signal-item.watch{background:rgba(168,85,247,.04);border-radius:6px;padding:8px 10px;border-bottom:1px solid rgba(168,85,247,.15)}
+.signal-list .signal-item.watch .sig-dot{color:var(--purple)}
+.sig-btn{background:transparent;border:1px solid var(--border);color:var(--muted);
+  font-size:10px;padding:3px 7px;border-radius:6px;white-space:nowrap}
+.sig-btn:hover{color:var(--accent);border-color:var(--accent)}
+.sig-btn.disabled{opacity:.5;text-decoration:line-through}
+
+.watch-add-btn{display:inline-flex;align-items:center;gap:4px;background:#f3e8ff;
+  border:1px solid #d8b4fe;color:#6b21a8;font-size:11px;font-weight:600;
+  padding:3px 10px;border-radius:6px;cursor:pointer;font-family:inherit;margin-left:auto}
+.watch-add-btn:hover{background:#e9d5ff;border-color:#a855f7}
+.watch-del-btn{background:transparent;border:none;color:var(--muted);font-size:11px;
+  cursor:pointer;padding:0 4px;opacity:.55;line-height:1}
+.watch-del-btn:hover{opacity:1;color:var(--red)}
+
+.chart-wrap{position:relative;width:100%;height:140px}
+.chart-wrap.compact{height:110px}
+.chart-mini{width:100% !important;height:100% !important;max-height:100%}
+
+/* === 보너스 타임라인 (§7-5 v2) === */
+.bonus-timeline{margin-top:12px}
+.bonus-timeline-title{font-size:11px;color:var(--muted);margin-bottom:6px}
+.bonus-row{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:11px}
+.bonus-row .b-label{width:70px;flex-shrink:0;color:var(--text);font-weight:600}
+.bonus-row .b-bar-wrap{flex:1;position:relative;height:14px;background:#eef2f6;border-radius:3px;overflow:hidden}
+.bonus-row .b-bar{position:absolute;top:0;bottom:0;background:linear-gradient(90deg,#a78bfa,#8b5cf6);border-radius:3px}
+.bonus-row .b-bar.signing{background:linear-gradient(90deg,#60a5fa,#3b82f6)}
+.bonus-row .b-bar.retention{background:linear-gradient(90deg,#34d399,#10b981)}
+.bonus-row .b-bar.incentive{background:linear-gradient(90deg,#fbbf24,#f59e0b)}
+.bonus-row .b-info{font-size:10px;color:var(--muted);min-width:130px;text-align:right;font-variant-numeric:tabular-nums}
+
+/* === 로그인 화면 === */
+.login-overlay{position:fixed;inset:0;z-index:9999;
+  background:linear-gradient(135deg,#0d141b 0%,#1f2933 100%);
+  display:flex;align-items:center;justify-content:center;padding:20px}
+.login-card{background:#fff;border-radius:16px;padding:48px 40px 32px;
+  max-width:440px;width:100%;text-align:center;
+  box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.login-logo{width:56px;height:56px;border-radius:14px;background:#0d141b;color:#fff;
+  display:inline-flex;align-items:center;justify-content:center;
+  font-weight:800;font-size:18px;letter-spacing:.5px;margin-bottom:18px}
+.login-title{font-size:22px;font-weight:800;letter-spacing:-.3px;margin:0 0 6px}
+.login-sub{font-size:13px;color:#6b7280;margin:0 0 28px}
+.login-email-box{background:#f6f7f8;padding:14px 16px;border-radius:10px;
+  margin-bottom:20px;text-align:left}
+.login-email-lbl{color:#9ca3af;font-size:11px;margin-bottom:4px;letter-spacing:.3px}
+.login-email-val{font-weight:600;font-size:14px;color:#374151;
+  font-variant-numeric:tabular-nums;word-break:break-all}
+.login-pw{width:100%;padding:13px 16px;border:1px solid #d1d5db;border-radius:10px;
+  font-size:14px;margin-bottom:14px;outline:none;
+  font-family:inherit;transition:border-color .15s,box-shadow .15s;
+  box-sizing:border-box}
+.login-pw:focus{border-color:#1496f5;box-shadow:0 0 0 3px rgba(20,150,245,.15)}
+.login-btn{width:100%;padding:14px;border:none;border-radius:10px;
+  background:#1496f5;color:#fff;font-weight:700;font-size:14px;
+  cursor:pointer;transition:background .15s;letter-spacing:.2px}
+.login-btn:hover:not(:disabled){background:#1080d6}
+.login-btn:disabled{background:#9ca3af;cursor:not-allowed}
+.login-error{margin-top:16px;padding:12px 14px;background:#fef2f2;border-radius:8px;
+  color:#dc2626;font-size:12.5px;line-height:1.55;text-align:left}
+.login-foot{font-size:11px;color:#9ca3af;margin-top:24px;line-height:1.6}
+.login-spinner{display:inline-block;width:14px;height:14px;border:2px solid #fff;
+  border-top-color:transparent;border-radius:50%;animation:spin .8s linear infinite;
+  vertical-align:-2px;margin-right:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.survey-tbl{width:100%;border-collapse:collapse;font-size:11px}
+.survey-tbl th{background:var(--bg);color:var(--muted);font-weight:700;
+  padding:6px 8px;text-align:right;border-bottom:1px solid var(--border);
+  font-size:10px;letter-spacing:.3px}
+.survey-tbl th:first-child{text-align:left}
+.survey-tbl td{padding:6px 8px;border-bottom:1px solid var(--border);
+  font-variant-numeric:tabular-nums;text-align:right}
+.survey-tbl td:first-child{text-align:left}
+.survey-tbl tbody tr:last-child td{border-bottom:none}
+.gauge-row{display:flex;align-items:center;gap:10px;margin-top:6px}
+.gauge-bar{flex:1;height:8px;background:#eef1f4;border-radius:999px;overflow:hidden}
+.gauge-fill{height:100%;background:linear-gradient(90deg,var(--accentTint1),var(--accent))}
+.gauge-label{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+
+.action-q{background:var(--accentTint2);border-radius:8px;padding:10px 12px;
+  font-size:12px;line-height:1.6}
+.action-q b{color:var(--accent);font-weight:700}
+.action-q ul{margin:6px 0 0;padding-left:18px}
+.action-q li{margin-bottom:3px}
+
+.note-input{width:100%;border:1px solid var(--border);border-radius:8px;
+  padding:8px 10px;font-size:12px;font-family:inherit;resize:vertical;min-height:60px}
+.note-input:focus{outline:none;border-color:var(--accent)}
+.note-actions{display:flex;justify-content:flex-end;gap:6px;margin-top:6px}
+.note-save{background:var(--accent);color:#fff;border:none;
+  padding:6px 14px;border-radius:6px;font-size:12px;font-weight:600}
+.note-save:disabled{opacity:.5;cursor:not-allowed}
+.note-list{margin-top:10px}
+.note-item{padding:8px 10px;background:#fafbfc;border-radius:8px;margin-bottom:6px;
+  font-size:12px}
+.note-meta{font-size:10px;color:var(--muted);margin-bottom:3px;display:flex;
+  justify-content:space-between}
+.note-meta .author{font-weight:700;color:var(--text)}
+.note-content{white-space:pre-wrap;line-height:1.5}
+.note-content .mention{color:var(--accent);font-weight:600;background:rgba(20,150,245,.08);
+  padding:1px 5px;border-radius:4px}
+.mention-dropdown{position:absolute;z-index:120;background:#fff;border:1px solid var(--border);
+  border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.10);padding:4px;min-width:200px;
+  max-height:240px;overflow-y:auto;font-size:12px}
+.mention-dropdown .mi{padding:6px 10px;border-radius:6px;cursor:pointer;display:flex;
+  align-items:center;gap:8px;line-height:1.3}
+.mention-dropdown .mi:hover,.mention-dropdown .mi.active{background:rgba(20,150,245,.10)}
+.mention-dropdown .mi .nm{font-weight:700;color:var(--text)}
+.mention-dropdown .mi .al{color:var(--muted);font-size:11px}
+.note-meta .meta-right{display:flex;gap:6px;align-items:center}
+.note-meta .dt{color:var(--muted)}
+.note-edit-btn,.note-del-btn{background:none;border:none;cursor:pointer;font-size:11px;
+  padding:0 2px;color:var(--muted);opacity:.55;line-height:1}
+.note-edit-btn:hover,.note-del-btn:hover{opacity:1}
+.note-item.editing .note-content{display:none}
+.note-edit-area{margin-top:4px}
+.note-edit-area textarea{width:100%;min-height:60px;padding:6px 8px;font-size:12px;
+  border:1px solid var(--border);border-radius:6px;font-family:inherit;resize:vertical;box-sizing:border-box}
+.note-edit-area .edit-actions{margin-top:6px;display:flex;gap:6px;justify-content:flex-end}
+.note-edit-area button{padding:4px 12px;border-radius:4px;font-size:11px;cursor:pointer;font-family:inherit}
+.note-edit-area .save-btn{background:var(--accent);color:#fff;border:none}
+.note-edit-area .cancel-btn{background:#fff;color:var(--muted);border:1px solid var(--border)}
+
+.p-card-link{display:inline-flex;align-items:center;gap:3px;font-size:10px;
+  font-weight:600;color:var(--accent);background:#eaf5ff;border:1px solid #b6daff;
+  padding:2px 8px;border-radius:4px;cursor:pointer;text-decoration:none;
+  margin-left:auto;transition:background .12s}
+.p-card-link:hover{background:#d0eaff;color:#0c6ed4}
+.p-card-title{display:flex;align-items:center;gap:6px}
+
+#kpi-notes-card{display:flex;flex-direction:column;justify-content:flex-start}
+.kpi-notes-list{font-size:11px;line-height:1.6;max-height:54px;overflow-y:auto;
+  margin:6px 0 4px;padding-right:2px}
+.kpi-notes-list::-webkit-scrollbar{width:4px}
+.kpi-notes-list::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:2px}
+.kpi-notes-list .note-link{display:inline-block;color:var(--accent);
+  cursor:pointer;margin-right:7px;font-weight:600;text-decoration:none}
+.kpi-notes-list .note-link:hover{text-decoration:underline}
+.kpi-notes-list .more{color:var(--muted);font-size:10px;margin-left:2px}
+.kpi-notes-list.empty{color:var(--muted);font-style:italic}
+
+.offset-modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:300;
+  display:none;align-items:center;justify-content:center}
+.offset-modal-bg.open{display:flex}
+.offset-modal{background:#fff;border-radius:12px;padding:22px 24px;width:480px;max-width:92vw;
+  box-shadow:0 10px 40px rgba(0,0,0,.18)}
+.offset-modal h3{margin:0 0 4px 0;font-size:14px;font-weight:700;display:flex;align-items:center;gap:6px}
+.offset-modal .signal-detail{font-size:11px;color:var(--muted);margin-bottom:14px;line-height:1.5}
+.offset-modal .history-prior{background:#fff7e6;border:1px solid #ffd591;
+  border-radius:8px;padding:8px 10px;margin-bottom:14px;font-size:11px;line-height:1.5}
+.offset-modal .history-prior .h-head{font-weight:700;color:#874d00;margin-bottom:2px}
+.offset-modal label{display:block;font-size:12px;font-weight:600;margin:10px 0 4px}
+.offset-modal textarea{width:100%;min-height:90px;padding:8px 10px;font-size:12px;
+  border:1px solid var(--border);border-radius:6px;font-family:inherit;
+  resize:vertical;box-sizing:border-box}
+.offset-modal textarea:focus{outline:none;border-color:var(--accent)}
+.offset-modal select,.offset-modal input[type="date"]{width:100%;padding:8px 10px;font-size:12px;
+  border:1px solid var(--border);border-radius:6px;font-family:inherit;box-sizing:border-box}
+.offset-modal .checkbox-row{display:flex;align-items:flex-start;gap:8px;margin:14px 0 6px;
+  padding:10px 12px;background:#fafbfc;border-radius:6px;cursor:pointer}
+.offset-modal .checkbox-row input{margin-top:2px;cursor:pointer}
+.offset-modal .checkbox-row .label-text{font-size:12px;line-height:1.5}
+.offset-modal .checkbox-row .label-text small{display:block;color:var(--muted);
+  font-size:10px;margin-top:2px}
+.offset-modal .modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.offset-modal .modal-actions button{padding:6px 16px;border-radius:6px;font-size:12px;
+  cursor:pointer;font-family:inherit;font-weight:600;border:none}
+.offset-modal .cancel-btn{background:#fff;color:var(--muted);border:1px solid var(--border)}
+.offset-modal .submit-btn{background:var(--accent);color:#fff}
+.offset-modal .submit-btn:disabled{opacity:.5;cursor:not-allowed}
+
+.signal-list .signal-item.clickable{cursor:pointer;transition:background .12s,padding .12s}
+.signal-list .signal-item.clickable:hover{background:#f8fafc}
+.signal-list .signal-item.offset{opacity:.55}
+.signal-list .signal-item.offset .sig-text b{text-decoration:line-through;color:var(--muted)}
+.signal-list .sig-offset-badge{display:inline-block;font-size:9px;background:#f0f0f0;
+  color:var(--muted);padding:1px 5px;border-radius:3px;margin-left:6px;cursor:help;
+  vertical-align:middle;font-weight:500}
+.signal-list .sig-active-badge{display:inline-block;font-size:9px;background:#fff3cd;
+  color:#876200;padding:1px 5px;border-radius:3px;margin-left:6px;cursor:help;
+  vertical-align:middle;font-weight:500}
+.sig-offset-btn{display:inline-block;margin-left:8px;vertical-align:middle;
+  background:#fff;border:1px solid var(--border);color:var(--muted);
+  font-size:10px;font-weight:600;padding:2px 8px;border-radius:5px;
+  cursor:pointer;white-space:nowrap;line-height:1.4;
+  transition:background .12s,border-color .12s,color .12s;
+  font-family:inherit}
+.sig-offset-btn:hover{background:var(--accentTint2);border-color:var(--accent);color:var(--accent)}
+.sig-offset-btn.is-offset{background:#fff3cd;color:#876200;border-color:#ffd591}
+.sig-offset-btn.is-offset:hover{background:#ffe8a8;border-color:#876200;color:#5a4200}
+
+#errBox{display:none;background:#fdecea;color:#a63b32;border:1px solid #f4c4be;
+  border-radius:8px;padding:10px 14px;margin:0 24px 16px;font-size:12px}
+#errBox.show{display:block}
+
+@media (max-width:1100px){
+  .kpi-row{grid-template-columns:repeat(3,1fr)}
+}
+@media (max-width:900px){
+  .f-row{flex-direction:column;align-items:stretch}
+  .fg{min-width:0}
+}
+@media (max-width:560px){
+  .kpi-row{grid-template-columns:1fr}
+  .panel{width:100%}
+}
+</style>
+</head>
+<body>
+
+<div class="login-overlay" id="loginScreen">
+  <div class="login-card">
+    <div class="login-logo">PS</div>
+    <h1 class="login-title">People Signal Dashboard</h1>
+    <p class="login-sub">구성원 이탈·몰입·성과 신호 진단</p>
+
+    <div class="login-email-box">
+      <div class="login-email-lbl">현재 로그인 계정</div>
+      <div class="login-email-val" id="loginEmail">확인 중...</div>
+    </div>
+
+    <input type="password" class="login-pw" id="loginPw" placeholder="비밀번호 입력" autocomplete="off" />
+
+    <button class="login-btn" id="loginBtn" disabled>비밀번호 입력하기</button>
+
+    <div class="login-error" id="loginError" style="display:none"></div>
+
+    <div class="login-foot">
+      해당 대시보드는 특정 팀 멤버에게만 권한이 부여되어 있습니다.<br>
+      관련 문의는 관리자(<b>sue.choi@bucketplace.net</b>)에게 문의 주세요.
+    </div>
+  </div>
+</div>
+
+<div class="header">
+  <div class="h-left">
+    <div class="h-logo">PS</div>
+    <div>
+      <div class="h-title" onclick="window.location.reload()" style="cursor:pointer" title="클릭하여 새로고침">People Signal Dashboard</div>
+      <div class="h-sub">구성원 이탈·몰입·성과 신호 진단 (HRBP Full View)</div>
+    </div>
+  </div>
+  <div class="h-right">
+    <input type="date" class="date-pick" id="snapshotDate">
+    <div class="dash-tabs" role="tablist">
+      <button class="dash-tab active" role="tab" aria-selected="true">구성원 명단</button>
+      <button class="dash-tab" role="tab" aria-selected="false" title="Phase 2">조직 뷰</button>
+      <button class="dash-tab" role="tab" aria-selected="false" title="Phase 2">운영 가이드</button>
+    </div>
+    <span class="ref-tag" id="refTag">데이터 기준일 —</span>
+    <div class="user-avatar" id="userAvatar" title="" style="display:none">?</div>
+  </div>
+</div>
+
+<div id="errBox"></div>
+
+<div class="main">
+  <div class="kpi-row">
+    <div class="kpi clickable" data-filter-signal="all">
+      <div class="kpi-lbl">전체 인원</div>
+      <div class="kpi-val" id="kpi-all">—</div>
+      <div class="kpi-sub">재직자 (스냅샷 기준)</div>
+    </div>
+    <div class="kpi clickable" data-filter-signal="red">
+      <div class="kpi-lbl">🔴 이탈 위험</div>
+      <div class="kpi-val neg" id="kpi-red">—</div>
+      <div class="kpi-sub">즉시 개입 필요</div>
+    </div>
+    <div class="kpi clickable" data-filter-signal="orange">
+      <div class="kpi-lbl">🟠 몰입 저하</div>
+      <div class="kpi-val" style="color:var(--orange)" id="kpi-orange">—</div>
+      <div class="kpi-sub">원인 파악 필요</div>
+    </div>
+    <div class="kpi clickable" data-filter-signal="yellow">
+      <div class="kpi-lbl">🟡 사이클 점검</div>
+      <div class="kpi-val" style="color:var(--yellow)" id="kpi-yellow">—</div>
+      <div class="kpi-sub">보상·이탈 약신호</div>
+    </div>
+    <div class="kpi" id="kpi-notes-card">
+      <div class="kpi-lbl" id="kpi-notes-toggle" style="cursor:pointer" title="클릭하면 노트 보유자만 필터링">📝 업데이트 메모 <span id="kpi-notes-toggle-hint" style="font-size:10px;color:var(--accent);font-weight:600;margin-left:4px;text-decoration:underline;text-underline-offset:2px;text-decoration-thickness:1px">▾ 노트 보유자 보기</span></div>
+      <div class="kpi-notes-list" id="kpi-notes-list">—</div>
+      <div class="kpi-sub" id="kpi-notes-sub">최근 7일 면담 기록</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <span class="card-title">필터</span>
+      <span class="card-hint">⚠️ 다중 선택 가능, 우선순위는 인재등급×신호 매트릭스 기준 자동 정렬</span>
+    </div>
+    <div class="card-body">
+      <div class="f-row">
+        <div class="fg">
+          <div class="fg-lbl">조직</div>
+          <div class="ft" data-filter="org"><span class="ft-lbl">전체</span><span class="ft-bdg" style="display:none">0</span><span class="ft-arr">▾</span></div>
+          <div class="fdrop"></div>
+        </div>
+        <div class="fg">
+          <div class="fg-lbl">직군</div>
+          <div class="ft" data-filter="jobFn"><span class="ft-lbl">전체</span><span class="ft-bdg" style="display:none">0</span><span class="ft-arr">▾</span></div>
+          <div class="fdrop"></div>
+        </div>
+        <div class="fg">
+          <div class="fg-lbl">잡레벨</div>
+          <div class="ft" data-filter="level"><span class="ft-lbl">전체</span><span class="ft-bdg" style="display:none">0</span><span class="ft-arr">▾</span></div>
+          <div class="fdrop"></div>
+        </div>
+        <div class="fg">
+          <div class="fg-lbl">인재등급</div>
+          <div class="ft" data-filter="grade"><span class="ft-lbl">전체</span><span class="ft-bdg" style="display:none">0</span><span class="ft-arr">▾</span></div>
+          <div class="fdrop"></div>
+        </div>
+        <div class="fg">
+          <div class="fg-lbl">신호 종류</div>
+          <div class="ft" data-filter="signal"><span class="ft-lbl">전체</span><span class="ft-bdg" style="display:none">0</span><span class="ft-arr">▾</span></div>
+          <div class="fdrop"></div>
+        </div>
+        <div class="fg" style="flex:0 0 200px;min-width:0">
+          <div class="fg-lbl">이름·사번 검색</div>
+          <input type="text" id="searchInput" placeholder="이름 또는 사번"
+            style="border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:12px;width:100%">
+        </div>
+      </div>
+      <div class="chips-row" id="chipsRow"></div>
+      <div class="f-foot-msg">⚠️ 신호는 가설이며, 인재등급과 교차해 해석합니다 (§6-2 색상 승격 룰). 구체 액션은 §3 매트릭스 참조.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <span class="card-title">구성원 명단 <span class="card-hint" id="totalCount">총 0명</span></span>
+      <span class="card-hint">행 클릭 → 개인 상세 ↗</span>
+    </div>
+    <div class="tbl-wrap">
+      <table class="member-tbl">
+        <thead>
+          <tr>
+            <th style="width:60px">우선</th>
+            <th>이름</th>
+            <th>조직</th>
+            <th>잡레벨</th>
+            <th>인재등급</th>
+            <th>신호등</th>
+            <th>감지된 신호</th>
+            <th>마지막 면담</th>
+            <th style="width:50px">노트</th>
+          </tr>
+        </thead>
+        <tbody id="memberBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="panel-overlay" id="panelOverlay"></div>
+
+<!-- Offset(맥락 처리) Modal -->
+<div class="offset-modal-bg" id="offsetModalBg">
+  <div class="offset-modal" id="offsetModal">
+    <h3 id="offsetModalTitle"><span id="offsetModalEmoji">🔴</span> <span id="offsetModalTag">시그널 맥락 처리</span></h3>
+    <div class="signal-detail" id="offsetModalDetail"></div>
+    <div class="history-prior" id="offsetModalHistory" style="display:none"></div>
+    <label for="offsetModalReason">맥락 / 사유</label>
+    <textarea id="offsetModalReason" placeholder="예: 사전 계획된 가족휴가 + 본인이 이직 고려 중이라고 면담에서 공유함"></textarea>
+    <label class="checkbox-row" for="offsetModalSuppress">
+      <input type="checkbox" id="offsetModalSuppress" checked>
+      <span class="label-text">
+        <b>이탈 위험 KPI 카운트에서 제외</b>
+        <small>체크 = 시그널 회색 처리 (KPI 미반영) / 해제 = 시그널 다시 활성</small>
+      </span>
+    </label>
+    <div class="modal-actions">
+      <button class="cancel-btn" onclick="closeOffsetModal()">취소</button>
+      <button class="submit-btn" id="offsetModalSubmit" onclick="submitOffsetModal()">저장 + 적용</button>
+    </div>
+  </div>
+</div>
+
+<!-- HRBP Watch (Manual Onset) Modal — §11-A -->
+<div class="offset-modal-bg" id="watchModalBg">
+  <div class="offset-modal">
+    <h3>👁️ HRBP Watch 등록</h3>
+    <div class="signal-detail" id="watchModalMember">—</div>
+    <label for="watchModalCategory">카테고리</label>
+    <select id="watchModalCategory">
+      <option value="병역특례">병역특례</option>
+      <option value="휴직 복귀">휴직 복귀</option>
+      <option value="외부 오퍼 노출">외부 오퍼 노출</option>
+      <option value="가족 사정">가족 사정</option>
+      <option value="기타">기타</option>
+    </select>
+    <label for="watchModalReason">사유 (자유 텍스트)</label>
+    <textarea id="watchModalReason" placeholder="예: 병역특례 대상, 복무 만료 D-N개월부터 이탈·이동 의사 발생 가능"></textarea>
+    <label for="watchModalReview">리뷰 시점 (기본: 3개월 후)</label>
+    <input type="date" id="watchModalReview">
+    <div style="font-size:10px;color:var(--muted);margin-top:6px">⚠️ HRBP Watch는 공식 인사기록이 아니며, 시그널 가설 검증을 위한 운영 메모입니다.</div>
+    <div class="modal-actions">
+      <button class="cancel-btn" onclick="closeWatchModal()">취소</button>
+      <button class="submit-btn" id="watchModalSubmit" onclick="submitWatchModal()">등록</button>
+    </div>
+  </div>
+</div>
+
+<div class="panel" id="panel">
+  <div class="panel-head">
+    <div>
+      <div class="panel-name" id="pName">—</div>
+      <div class="panel-sub" id="pSub">—</div>
+    </div>
+    <button class="panel-close" id="panelClose">✕</button>
+  </div>
+  <div class="panel-body" id="pBody"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+/* ===========================================================================
+   People Signal Dashboard — v2 (2026-05-06 패치 반영)
+   - §7-1: 실수령 역성장 폐기, 보상조정 비대상 게이트 (2025-10-01 컷오프)
+   - §6-2: 인재등급별 시그널 색상 승격 룰
+   - §7-5: 보상 카드 amortization 제거 + 보너스 타임라인
+   - §11-A: HRBP Watch (수동 시그널) UI
+   =========================================================================== */
+
+const CONFIG = {
+  SNAPSHOT_DATE: '2026-04-29',
+  AVG_RAISE_PCT: 5.0,
+  AVG_RAISE_PCT_2025: 4.5,
+  STOCK_VEST_YEARS_S: 3,
+  STOCK_VEST_YEARS_OTHER: 2,
+  CASH_DROP_LOOKBACK_M: 9,
+  LEAVE_RECENT_M: 3,
+  LEAVE_BASELINE_M: 6,
+  LEAVE_INC_THRESHOLD: 1.0,
+  LEAVE_LEADTIME_THRESHOLD: 2,
+  MEETING_GAP_M: 3,
+  // §7-1 보상조정 비대상 컷오프 — 2026 스냅샷 기준 2025-10-01 이후 입사자 제외
+  COMP_ELIGIBILITY_CUTOFF: '2025-10-01'
+};
+
+const SAMPLE = {
+  members: [
+    {empId:'E1001', name:'김지원', org1:'프로덕트', org2:'커머스플랫폼', jobFn:'BE', level:'M9', grade:'S', hireDate:'2021-03-15', mgr:'박상우', age:34, gender:'F', edu:'학사', career:8,
+      ratings:{2024:'Significant', 2025:'Significant'},
+      eNPS:[{y:2023,v:8},{y:2024,v:6},{y:2025,v:3}],
+      comp:[
+        {y:2022, abs:75000000, bonus:[{t:'Signing',amt:10000000,start:'2022-01-01',months:24}]},
+        {y:2023, abs:82000000, bonus:[]},
+        {y:2024, abs:88000000, bonus:[{t:'Retention',amt:15000000,start:'2024-03-01',months:24}]},
+        {y:2025, abs:92000000, bonus:[]},
+        {y:2026, abs:91000000, bonus:[]}
+      ],
+      stock:{lastGrant:'2022-03-01', vestYears:4, exercised:false},
+      leave:[
+        {m:0,days:3.5,leadAvg:18},{m:1,days:4.0,leadAvg:21},{m:2,days:3.0,leadAvg:19},
+        {m:3,days:1.0,leadAvg:7},{m:4,days:1.5,leadAvg:6},{m:5,days:2.0,leadAvg:8},
+        {m:6,days:1.5,leadAvg:5},{m:7,days:2.0,leadAvg:9},{m:8,days:1.0,leadAvg:6}
+      ],
+      lastMeeting:'2026-04-10', noteCount:2
+    }
+  ]
+};
+
+const STATE = {
+  filters:{org:[], jobFn:[], level:[], grade:[], signal:[]},
+  filterHasNotes:false,
+  search:'',
+  selectedEmpId:null,
+  notes:{},
+  charts:{}
+};
+
+function monthsDiff(date1, date2){
+  const d1 = new Date(date1), d2 = new Date(date2);
+  return (d2.getFullYear()-d1.getFullYear())*12 + (d2.getMonth()-d1.getMonth());
+}
+function ratingRank(r){return ({'Significant':3,'Valued':2,'Growth Required':1})[r] || 0}
+
+function isScoutRisk(m){
+  if (!m || (m.grade !== 'V' && m.grade !== 'S')) return false;
+  if (!m.comp || m.comp.length < 2) return false;
+  const snap = (typeof CONFIG !== 'undefined' && CONFIG.SNAPSHOT_DATE) ? CONFIG.SNAPSHOT_DATE : '2026-04-30';
+  const lastY = parseInt(snap.substring(0,4));
+  const compThis = m.comp.find(c=>c.y===lastY);
+  const compPrev = m.comp.find(c=>c.y===lastY-1);
+  if (!compThis || !compPrev || !compPrev.abs) return false;
+  const yoy = (compThis.abs - compPrev.abs) / compPrev.abs * 100;
+  return yoy >= 6.0;
+}
+function gradeBadgeHtml(m){
+  const plus = isScoutRisk(m) ? ' tg-plus' : '';
+  const tip = isScoutRisk(m) ? ' title="보상 YoY 6%+ · 외부 스카우트 위험 가능성"' : '';
+  return `<span class="tg-badge tg-${m.grade}${plus}"${tip}>${m.grade}</span>`;
+}
+
+/* §6-2 인재등급별 시그널 색상 승격 룰 (2026-05-06 v2)
+ * 표에 명시되지 않은 신호는 base 색 그대로 적용.
+ * null 반환 = 시그널 미산출 (KPI/표시에서 제외).
+ */
+function applyTalentTierModulation(sig, grade) {
+  const tag = sig.tag;
+  // 휴가 미세 증가: base 🟢, S→🟡, V→🟢, GR→🟢
+  if (tag === '휴가 사용 미세 증가') {
+    return Object.assign({}, sig, {lvl: grade === 'S' ? 'yellow' : 'green'});
+  }
+  // 휴가+계획성 동시 증가: base 🟢, S→🟠, V→🟡, GR→🟢
+  if (tag === '휴가 사용+계획성 동시 증가') {
+    let lvl;
+    if (grade === 'S') lvl = 'orange';
+    else if (grade === 'V') lvl = 'yellow';
+    else lvl = 'green';
+    return Object.assign({}, sig, {lvl});
+  }
+  // 보상 역성장: GR → 미산출
+  if (tag === '보상 역성장' && grade === 'GR') {
+    return null;
+  }
+  return sig;
+}
+
+function computeSignals(m){
+  const sigs = [];
+  const snap = CONFIG.SNAPSHOT_DATE;
+  const lastY = parseInt(snap.substring(0,4));
+  const compThis = m.comp.find(c=>c.y===lastY);
+  const compPrev = m.comp.find(c=>c.y===lastY-1);
+  const rating = m.ratings[lastY] || m.ratings[lastY-1];
+
+  // §7-1 보상조정 비대상 게이트 — 직전 보상조정 사이클 미경과자 제외
+  m._compExcluded = !!(m.hireDate && m.hireDate >= CONFIG.COMP_ELIGIBILITY_CUTOFF);
+
+  // §7-1 보상 시그널 — 비대상자(2025-10-01 이후 입사) 제외
+  if (compThis && compPrev && !m._compExcluded){
+    const yoyBase = (compThis.abs - compPrev.abs) / compPrev.abs * 100;
+    if (yoyBase < 0){
+      sigs.push({lvl:'red', kind:'comp', tag:'보상 역성장', detail:`YoY ${yoyBase.toFixed(1)}% (${(compPrev.abs/1e7).toFixed(1)}천만 → ${(compThis.abs/1e7).toFixed(1)}천만)`});
+    } else if (yoyBase < CONFIG.AVG_RAISE_PCT && ratingRank(rating)>=2){
+      sigs.push({lvl:'yellow', kind:'comp', tag:'저인상 + Valued이상', detail:`YoY ${yoyBase.toFixed(1)}% < 전사평균 ${CONFIG.AVG_RAISE_PCT}%, 평가 ${rating}`});
+    }
+    // ※ 실수령 역성장(룰3) 폐기 — amortization 분배 false positive 발생. §7-5 보너스 타임라인으로 대체.
+  }
+
+  if (m.stock && m.stock.lastGrant){
+    const monthsSinceGrant = monthsDiff(m.stock.lastGrant, snap);
+    const threshold = m.grade==='S' ? CONFIG.STOCK_VEST_YEARS_S*12 : CONFIG.STOCK_VEST_YEARS_OTHER*12;
+    if (monthsSinceGrant >= threshold){
+      if (m.stock.exercised){
+        sigs.push({lvl:'red', kind:'stock', tag:'스톡옵션 행사 완료', detail:`마지막 부여 ${m.stock.lastGrant} (${m.grade==='S'?'S 룰: 부여+3년':'V/GR 룰: 부여+2년'})`});
+      } else {
+        sigs.push({lvl:'yellow', kind:'stock', tag:'스톡옵션 cliff 도래', detail:`부여+${m.grade==='S'?3:2}년 경과, 행사 모니터링 필요`});
+      }
+    }
+  }
+
+  const recent = m.leave.filter(l=>l.m<=2).reduce((s,l)=>s+l.days,0)/3;
+  const baseline = m.leave.filter(l=>l.m>=3 && l.m<=8).reduce((s,l)=>s+l.days,0)/6;
+  const recentLead = m.leave.filter(l=>l.m<=2).reduce((s,l)=>s+l.leadAvg,0)/3;
+  const baselineLead = m.leave.filter(l=>l.m>=3 && l.m<=8).reduce((s,l)=>s+l.leadAvg,0)/6;
+  const inc = recent - baseline;
+  const leadInc = recentLead - baselineLead;
+  if (inc >= 2.0){
+    sigs.push({lvl:'red', kind:'leave', tag:'휴가 사용 급증', detail:`최근 3M ${recent.toFixed(1)}일/월 vs 직전 6M ${baseline.toFixed(1)}일/월 (+${inc.toFixed(1)})`});
+  } else if (inc >= CONFIG.LEAVE_INC_THRESHOLD){
+    if (leadInc >= CONFIG.LEAVE_LEADTIME_THRESHOLD){
+      sigs.push({lvl:'red', kind:'leave', tag:'휴가 사용+계획성 동시 증가', detail:`최근 3M ${recent.toFixed(1)}일/월 vs 직전 6M ${baseline.toFixed(1)}일/월 (+${inc.toFixed(1)}), lead time +${leadInc.toFixed(0)}일`});
+    } else {
+      sigs.push({lvl:'orange', kind:'leave', tag:'휴가 사용 증가', detail:`최근 3M 월평균 ${recent.toFixed(1)}일 vs 직전 6M ${baseline.toFixed(1)}일 (+${inc.toFixed(1)})`});
+    }
+  } else if (inc >= 0.5){
+    sigs.push({lvl:'yellow', kind:'leave', tag:'휴가 사용 미세 증가', detail:`최근 3M 월평균 ${recent.toFixed(1)}일 vs 직전 6M ${baseline.toFixed(1)}일 (+${inc.toFixed(1)}) · early warning`});
+  }
+
+  if (m.eNPS && m.eNPS.length >= 2){
+    const lastN = m.eNPS[m.eNPS.length-1].v;
+    const prevN = m.eNPS[m.eNPS.length-2].v;
+    if (prevN - lastN >= 3){
+      sigs.push({lvl:'yellow', kind:'enps', tag:'eNPS 급락', detail:`${prevN} → ${lastN} (${prevN-lastN}점 하락)`});
+    }
+  }
+
+  if (Array.isArray(m.survey) && m.survey.length >= 2){
+    const last = m.survey[m.survey.length-1];
+    const prior = m.survey[m.survey.length-2];
+    let dropCount = 0; let dropTotal = 0;
+    ['vision','growth','recognition','retention'].forEach(k=>{
+      const lv = last[k], pv = prior[k];
+      if (lv != null && pv != null && lv < pv){
+        dropCount++; dropTotal += (pv - lv);
+      }
+    });
+    const hasLeaveSig = sigs.some(s => s.kind === 'leave');
+    if (dropCount >= 3 && hasLeaveSig){
+      sigs.push({lvl:'orange', kind:'survey_combined', tag:'설문 다차원 하락 + 휴가 신호',
+        detail:`설문 ${dropCount}/4 차원 동시 하락 (총 -${dropTotal.toFixed(1)}점) + 휴가 패턴 변화 동반`});
+    }
+  }
+
+  if (m.lastMeeting){
+    const gap = monthsDiff(m.lastMeeting, snap);
+    if (gap >= CONFIG.MEETING_GAP_M){
+      sigs.push({lvl:'orange', kind:'meeting', tag:'면담 공백', detail:`마지막 면담 ${m.lastMeeting} (${gap}개월 경과)`});
+    }
+  }
+
+  if (m.hireDate && sigs.length > 0){
+    const tenureYears = (new Date(snap) - new Date(m.hireDate)) / (365.25*24*3600*1000);
+    if (tenureYears < 1.0){
+      const tier = {yellow:'orange', orange:'red', red:'red'};
+      sigs.forEach(s => {
+        const newLvl = tier[s.lvl];
+        if (newLvl && newLvl !== s.lvl){
+          s.detail = (s.detail || '') + ` · 저근속(${tenureYears.toFixed(1)}년) booster 적용 ${s.lvl}→${newLvl}`;
+          s.lvl = newLvl;
+        }
+      });
+    }
+  }
+
+  // §6-2 인재등급별 시그널 색상 승격 룰 적용 (overrides 적용 전)
+  const modulated = sigs.map(s => applyTalentTierModulation(s, m.grade)).filter(s => s !== null);
+
+  // §11-A HRBP Watch (수동 시그널) — 백엔드에서 전달된 m.manualSignals 주입
+  const watchSigs = (m.manualSignals || []).map(w => ({
+    lvl: 'watch',
+    kind: 'watch_' + (w.id || w.category),
+    tag: '👁️ ' + (w.category || 'HRBP Watch'),
+    detail: (w.reason || '') + (w.reviewAt ? ` · 리뷰: ${w.reviewAt}` : '') + (w.author ? ` · 등록: ${String(w.author).replace(/@bucketplace\.net$/, '')}` : ''),
+    _watch: w
+  }));
+
+  const all = [...modulated, ...watchSigs];
+
+  const overrides = m.overrides || [];
+  const ovMap = {};
+  overrides.forEach(o => { ovMap[o.kind] = o; });
+  return all.map(s => {
+    const ov = ovMap[s.kind];
+    if (!ov) return s;
+    return Object.assign({}, s, { _override: ov, _offset: !!ov.suppress });
+  });
+}
+
+function amortize(bonus, year){
+  const start = new Date(bonus.start);
+  const startY = start.getFullYear(), startM = start.getMonth();
+  const totalMonthsInYear = 12;
+  const monthsInYear = Math.min(
+    Math.max(0, totalMonthsInYear - (year===startY ? startM : 0)),
+    Math.max(0, bonus.months - Math.max(0, (year-startY)*12 - startM))
+  );
+  return bonus.amt * (monthsInYear / bonus.months);
+}
+
+function topSignalLevel(sigs){
+  // §6-2 watch 레벨은 KPI 등급 산정에서 제외 (정렬 우선순위에는 별도 처리)
+  const active = (sigs||[]).filter(s => !s._offset && s.lvl !== 'watch');
+  if (active.some(s=>s.lvl==='red')) return 'red';
+  if (active.some(s=>s.lvl==='orange')) return 'orange';
+  if (active.some(s=>s.lvl==='yellow')) return 'yellow';
+  return 'green';
+}
+
+function priorityScore(m, sigs){
+  const gradeRank = {S:0, V:1, GR:2}[m.grade] ?? 3;
+  const sigRank = {red:0, orange:1, yellow:2, green:3}[topSignalLevel(sigs)];
+  // HRBP Watch가 있으면 약간 우선순위 상향 (신호와 동급 인재등급에서 +0.5)
+  const hasWatch = (sigs||[]).some(s => s.lvl === 'watch' && !s._offset);
+  return gradeRank * 4 + sigRank - (hasWatch ? 0.3 : 0);
+}
+
+function getData(){
+  return (window.PSD_DATA && window.PSD_DATA.members) ? window.PSD_DATA : SAMPLE;
+}
+
+function applyFilters(members){
+  const f = STATE.filters, s = STATE.search.toLowerCase();
+  return members.filter(m=>{
+    if (f.org.length && !f.org.includes(m.org1)) return false;
+    if (f.jobFn && f.jobFn.length && !f.jobFn.includes(m.jobFn)) return false;
+    if (f.level.length && !f.level.includes(m.level)) return false;
+    if (f.grade.length && !f.grade.includes(m.grade)) return false;
+    if (f.signal.length){
+      const sigs = m._sigs || (m._sigs = computeSignals(m));
+      const lvl = topSignalLevel(sigs);
+      if (!f.signal.includes(lvl)) return false;
+    }
+    if (s){
+      if (!m.name.toLowerCase().includes(s) && !m.empId.toLowerCase().includes(s)) return false;
+    }
+    if (STATE.filterHasNotes){
+      const hasN = (m.noteCount>0) || ((STATE.notes[m.empId]||[]).length>0);
+      if (!hasN) return false;
+    }
+    return true;
+  });
+}
+
+function renderKPI(){
+  const data = getData();
+  const all = data.members;
+  let red=0, orange=0, yellow=0, green=0;
+  all.forEach(m=>{
+    const sigs = m._sigs || (m._sigs = computeSignals(m));
+    const lvl = topSignalLevel(sigs);
+    if (lvl==='red') red++;
+    else if (lvl==='orange') orange++;
+    else if (lvl==='yellow') yellow++;
+    else green++;
+  });
+  document.getElementById('kpi-all').textContent = all.length;
+  document.getElementById('kpi-red').textContent = red;
+  document.getElementById('kpi-orange').textContent = orange;
+  document.getElementById('kpi-yellow').textContent = yellow;
+  renderKpiNotes(all);
+  void green;
+}
+
+function renderKpiNotes(allMembers){
+  const cutoff = new Date();
+  cutoff.setDate(cutoff.getDate() - 7);
+  const cutoffStr = cutoff.toISOString().substring(0,10);
+  const recentMap = {};
+  Object.entries(STATE.notes||{}).forEach(([empId, list]) => {
+    (list||[]).forEach(n => {
+      const dt = String(n.datetime||n.date||'').substring(0,10);
+      if (dt && dt >= cutoffStr) {
+        if (!recentMap[empId] || dt > recentMap[empId]) recentMap[empId] = dt;
+      }
+    });
+  });
+  const recents = Object.keys(recentMap)
+    .map(empId => {
+      const m = (allMembers||[]).find(x => x.empId === empId);
+      return m ? { empId: empId, name: m.name, date: recentMap[empId] } : null;
+    })
+    .filter(Boolean)
+    .sort((a, b) => b.date.localeCompare(a.date));
+
+  const listEl = document.getElementById('kpi-notes-list');
+  const subEl = document.getElementById('kpi-notes-sub');
+  if (!listEl || !subEl) return;
+
+  if (recents.length === 0) {
+    listEl.className = 'kpi-notes-list empty';
+    listEl.textContent = '최근 기록 없음';
+    subEl.textContent = '최근 7일 면담 기록';
+    return;
+  }
+  listEl.className = 'kpi-notes-list';
+  const maxShow = 3;
+  const shown = recents.slice(0, maxShow);
+  const more = recents.length - shown.length;
+  listEl.innerHTML = shown.map(r =>
+    `<a class="note-link" onclick="openPanelByEmpId('${escapeHtml(r.empId)}')" title="${escapeHtml(r.date)}에 업데이트">${escapeHtml(r.name)}</a>`
+  ).join('') + (more > 0 ? `<span class="more">외 ${more}명</span>` : '');
+  subEl.textContent = `최근 7일 면담 기록 ${recents.length}명`;
+  const hint = document.getElementById('kpi-notes-toggle-hint');
+  if (hint) hint.textContent = STATE.filterHasNotes ? '✓ 노트 보유자만 (해제)' : '▾ 노트 보유자 보기';
+}
+
+function openPanelByEmpId(empId){
+  if (!empId) return;
+  openPanel(empId, { scrollToNotes: true });
+}
+
+function openCompDetailPage(empId){
+  if (!empId) return;
+  const base = 'https://script.google.com/a/macros/bucketplace.net/s/AKfycbzm7QzXpS7zj57jdjeyUMGA5G-2XovAEZULf3OVVUsfewYl9029eWs6ID5_ABu2Q-D_Lw/exec';
+  const url = base
+    + '?key=ohousepnc2026'
+    + '&action=dashboard'
+    + '&empId=' + encodeURIComponent(empId);
+  window.open(url, '_blank', 'noopener,noreferrer');
+}
+
+function renderTable(){
+  const data = getData();
+  const filtered = applyFilters(data.members);
+  filtered.sort((a,b)=>{
+    const sa = a._sigs || computeSignals(a);
+    const sb = b._sigs || computeSignals(b);
+    return priorityScore(a,sa) - priorityScore(b,sb);
+  });
+  const body = document.getElementById('memberBody');
+  body.innerHTML = filtered.map((m,idx)=>{
+    const sigs = m._sigs;
+    const lvl = topSignalLevel(sigs);
+    const dotClass = {red:'red',orange:'orange',yellow:'yellow',green:'green'}[lvl];
+    const visibleSigs = sigs.filter(s=>!s._offset);
+    // §7-1 보상조정 비대상 회색 배지 (감지된 신호 칸 앞쪽)
+    const compExcludedTag = m._compExcluded
+      ? `<span class="tag-pill compexcluded" title="${escapeHtml(m.hireDate||'')} 입사 — 직전 보상조정 사이클 미경과">보상조정 비대상</span>` : '';
+    const tags = visibleSigs.slice(0,3).map(s=>{
+      const cls = s.lvl === 'watch' ? 'watch' : s.lvl;
+      return `<span class="tag-pill ${cls}">${s.tag}</span>`;
+    }).join('');
+    const more = visibleSigs.length > 3 ? `<span class="tag-pill">+${visibleSigs.length-3}</span>` : '';
+    const noteHas = (m.noteCount>0 || (STATE.notes[m.empId]||[]).length>0) ? 'has' : '';
+    const totalNotes = (m.noteCount||0) + (STATE.notes[m.empId]||[]).length;
+    const sel = STATE.selectedEmpId===m.empId ? 'selected' : '';
+    return `<tr data-emp="${m.empId}" class="${sel}">
+      <td class="num"><span style="color:var(--muted);font-size:11px">${idx+1}</span></td>
+      <td><b>${m.name}</b><br><span style="color:var(--muted);font-size:11px">${m.empId}</span></td>
+      <td>${m.org1}<br><span style="color:var(--muted);font-size:11px">${m.org2}</span></td>
+      <td>${m.level} <span style="color:var(--muted);font-size:11px">${m.jobFn}</span></td>
+      <td>${gradeBadgeHtml(m)}</td>
+      <td><span class="signal-dots"><span class="dot ${dotClass}"></span></span></td>
+      <td>${compExcludedTag}${tags}${more}</td>
+      <td style="font-size:11px">${m.lastMeeting||'—'}</td>
+      <td><span class="note-icon ${noteHas}" title="노트 ${totalNotes}건">📝${totalNotes>0?` ${totalNotes}`:''}</span></td>
+    </tr>`;
+  }).join('');
+  document.getElementById('totalCount').textContent = `총 ${filtered.length}명 / 전체 ${data.members.length}명`;
+
+  body.querySelectorAll('tr').forEach(tr=>{
+    tr.addEventListener('click', ()=>openPanel(tr.dataset.emp));
+  });
+}
+
+function renderChips(){
+  const f = STATE.filters;
+  const labels = {org:'조직', jobFn:'직군', level:'잡레벨', grade:'인재등급', signal:'신호'};
+  const chips = [];
+  Object.keys(f).forEach(k=>{
+    f[k].forEach(v=>{
+      const display = k==='signal' ? ({red:'🔴 이탈위험',orange:'🟠 몰입저하',yellow:'🟡 사이클 점검',green:'🟢 정상'})[v] : v;
+      chips.push(`<span class="chip">${labels[k]}: ${display} <span class="chip-x" data-k="${k}" data-v="${v}">×</span></span>`);
+    });
+  });
+  if (STATE.search){
+    chips.push(`<span class="chip">검색: ${STATE.search} <span class="chip-x" data-k="_search" data-v="">×</span></span>`);
+  }
+  if (STATE.filterHasNotes){
+    chips.push(`<span class="chip">📝 노트 보유자만 <span class="chip-x" data-k="_hasNotes" data-v="">×</span></span>`);
+  }
+  if (chips.length){
+    chips.push(`<button class="reset-btn" id="resetBtn">초기화</button>`);
+  }
+  const row = document.getElementById('chipsRow');
+  row.innerHTML = chips.join('');
+  row.querySelectorAll('.chip-x').forEach(x=>{
+    x.addEventListener('click', e=>{
+      e.stopPropagation();
+      const k = x.dataset.k, v = x.dataset.v;
+      if (k==='_search'){STATE.search=''; document.getElementById('searchInput').value='';}
+      else if (k==='_hasNotes'){STATE.filterHasNotes = false;}
+      else STATE.filters[k] = STATE.filters[k].filter(x=>x!==v);
+      renderAll();
+    });
+  });
+  const reset = document.getElementById('resetBtn');
+  if (reset) reset.addEventListener('click', ()=>{
+    STATE.filters = {org:[], jobFn:[], level:[], grade:[], signal:[]};
+    STATE.filterHasNotes = false;
+    STATE.search = '';
+    document.getElementById('searchInput').value = '';
+    renderAll();
+  });
+}
+
+function renderAll(){
+  renderKPI();
+  renderTable();
+  renderChips();
+  updateFilterBadges();
+}
+
+function buildFilterOptions(){
+  const data = getData();
+  const orgs = [...new Set(data.members.map(m=>m.org1))].sort();
+  const jobFns = [...new Set(data.members.map(m=>m.jobFn).filter(Boolean))].sort();
+  const levels = [...new Set(data.members.map(m=>m.level))].sort();
+  const grades = ['S','V','GR'];
+  const signals = [
+    {v:'red', label:'🔴 이탈 위험'},
+    {v:'orange', label:'🟠 몰입 저하'},
+    {v:'yellow', label:'🟡 사이클 점검'},
+    {v:'green', label:'🟢 이상 없음'}
+  ];
+
+  setupFilter('org', orgs.map(o=>({v:o,label:o,cnt:data.members.filter(m=>m.org1===o).length})));
+  setupFilter('jobFn', jobFns.map(j=>({v:j,label:j,cnt:data.members.filter(m=>m.jobFn===j).length})));
+  setupFilter('level', levels.map(l=>({v:l,label:l,cnt:data.members.filter(m=>m.level===l).length})));
+  setupFilter('grade', grades.map(g=>({v:g,label:g,cnt:data.members.filter(m=>m.grade===g).length})));
+  setupFilter('signal', signals.map(s=>({v:s.v,label:s.label,cnt:data.members.filter(m=>{
+    const sigs = m._sigs || (m._sigs = computeSignals(m));
+    return topSignalLevel(sigs)===s.v;
+  }).length})));
+}
+
+function setupFilter(key, options){
+  const ft = document.querySelector(`.ft[data-filter="${key}"]`);
+  const fdrop = ft.parentElement.querySelector('.fdrop');
+  const total = options.length;
+  fdrop.innerHTML = `
+    <div class="fd-head">
+      <span class="fd-bulk">
+        <a class="fd-link fd-select-all">전체 선택</a><span class="fd-sep">·</span><a class="fd-link fd-clear">지우기</a>
+      </span>
+      <span class="fd-count" data-fd-count>${total}개 표시 중</span>
+    </div>
+    <input class="fd-srch" placeholder="검색">
+    <div class="fdrop-scroll">
+      ${options.map(o=>`<label class="fd-opt"><input type="checkbox" value="${o.v}" ${STATE.filters[key].includes(o.v)?'checked':''}> ${o.label} <span class="fd-cnt">${o.cnt}</span></label>`).join('')}
+    </div>
+    <div class="fd-actions">
+      <button class="fd-act-cancel">취소</button>
+      <button class="fd-act-ok">적용</button>
+    </div>
+  `;
+
+  const countEl = fdrop.querySelector('[data-fd-count]');
+  function updateVisibleCount(){
+    const opts = fdrop.querySelectorAll('.fd-opt');
+    const visible = [...opts].filter(o => o.style.display !== 'none').length;
+    countEl.textContent = `${visible}개 표시 중`;
+  }
+
+  ft.addEventListener('click', e=>{
+    e.stopPropagation();
+    document.querySelectorAll('.fdrop.open').forEach(d=>d.classList.remove('open'));
+    fdrop.classList.toggle('open');
+  });
+  fdrop.addEventListener('click', e=>e.stopPropagation());
+
+  fdrop.querySelector('.fd-select-all').addEventListener('click', ()=>{
+    fdrop.querySelectorAll('.fd-opt').forEach(o=>{
+      if (o.style.display === 'none') return;
+      const cb = o.querySelector('input');
+      if (cb) cb.checked = true;
+    });
+  });
+  fdrop.querySelector('.fd-clear').addEventListener('click', ()=>{
+    fdrop.querySelectorAll('.fd-opt input').forEach(cb => cb.checked = false);
+  });
+
+  fdrop.querySelector('.fd-act-cancel').addEventListener('click', ()=>fdrop.classList.remove('open'));
+  fdrop.querySelector('.fd-act-ok').addEventListener('click', ()=>{
+    const checked = [...fdrop.querySelectorAll('input:checked')].map(i=>i.value);
+    STATE.filters[key] = checked;
+    fdrop.classList.remove('open');
+    renderAll();
+  });
+  fdrop.querySelector('.fd-srch').addEventListener('input', e=>{
+    const s = e.target.value.toLowerCase();
+    fdrop.querySelectorAll('.fd-opt').forEach(o=>{
+      o.style.display = o.textContent.toLowerCase().includes(s) ? 'flex':'none';
+    });
+    updateVisibleCount();
+  });
+}
+
+function updateFilterBadges(){
+  ['org','jobFn','level','grade','signal'].forEach(k=>{
+    const ft = document.querySelector(`.ft[data-filter="${k}"]`);
+    const bdg = ft.querySelector('.ft-bdg');
+    const lbl = ft.querySelector('.ft-lbl');
+    const sel = STATE.filters[k];
+    if (sel.length){
+      bdg.style.display = 'inline-block';
+      bdg.textContent = sel.length;
+      lbl.textContent = sel.length === 1 ? sel[0] : `${sel.length}개 선택`;
+    } else {
+      bdg.style.display = 'none';
+      lbl.textContent = '전체';
+    }
+  });
+}
+
+document.addEventListener('click', ()=>{
+  document.querySelectorAll('.fdrop.open').forEach(d=>d.classList.remove('open'));
+});
+
+document.querySelectorAll('.kpi.clickable').forEach(k=>{
+  k.addEventListener('click', ()=>{
+    const sig = k.dataset.filterSignal;
+    if (sig === 'all'){
+      STATE.filters.signal = [];
+    } else {
+      STATE.filters.signal = [sig];
+    }
+    renderAll();
+  });
+});
+
+document.getElementById('searchInput').addEventListener('input', e=>{
+  STATE.search = e.target.value;
+  renderAll();
+});
+
+function openPanel(empId, opts){
+  const data = getData();
+  const m = data.members.find(x=>x.empId===empId);
+  if (!m) return;
+  STATE.selectedEmpId = empId;
+  const _opts = opts || {};
+  const sigs = m._sigs || (m._sigs = computeSignals(m));
+  document.querySelectorAll('.member-tbl tbody tr').forEach(tr=>{
+    tr.classList.toggle('selected', tr.dataset.emp===empId);
+  });
+
+  document.getElementById('pName').textContent = m.name + ' ' + (m.level||'');
+  document.getElementById('pSub').textContent = `${m.empId} · ${m.org1} > ${m.org2} · ${m.jobFn} · 매니저 ${m.mgr}`;
+
+  const yearsOnJob = ((new Date(CONFIG.SNAPSHOT_DATE) - new Date(m.hireDate)) / (365*24*3600*1000)).toFixed(1);
+  const compExcludedNote = m._compExcluded
+    ? `<div style="background:#eef1f4;color:var(--muted);padding:6px 10px;border-radius:6px;font-size:11px;margin-bottom:8px">⚠️ <b>보상조정 비대상</b> — ${m.hireDate} 입사 (직전 보상조정 사이클 미경과). 보상 시그널은 산출하지 않습니다.</div>`
+    : '';
+
+  document.getElementById('pBody').innerHTML = `
+    <div class="p-card">
+      <div class="p-card-title">프로필</div>
+      <div class="profile-grid">
+        <div class="profile-row"><div class="lbl">인재등급</div><div class="val">${gradeBadgeHtml(m)} ${gradeFullName(m.grade)}${isScoutRisk(m) ? ' <span style="font-size:10px;color:#B07B00;margin-left:6px">★ 보상 YoY 6%+</span>' : ''}</div></div>
+        <div class="profile-row"><div class="lbl">잡레벨</div><div class="val">${m.level||'—'} <span style="color:var(--muted);font-weight:400">${m.jobFn||''}</span></div></div>
+        <div class="profile-row"><div class="lbl">재직</div><div class="val">${m.hireDate} (${yearsOnJob}년)</div></div>
+        <div class="profile-row"><div class="lbl">최근 평가</div><div class="val">${Object.entries(m.ratings).map(([y,r])=>`${y} ${r}`).join(' / ')}</div></div>
+        <div class="profile-row" style="grid-column:1 / -1">
+          <div class="lbl">마지막 면담</div>
+          <div class="val">${m.lastMeeting||'—'}
+            <span style="color:var(--muted);font-weight:400;font-size:11px">· 상세 면담 기록은 본 패널 하단 <b>HRBP 히스토리 노트</b>에서 누적 조회 (작성자·일자 자동)</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="p-card">
+      <div class="p-card-title">감지된 신호 <span class="p-card-hint">${sigs.filter(s=>!s._offset).length}개</span>
+        <button class="watch-add-btn" onclick="openWatchModal('${escapeHtml(m.empId)}','${escapeHtml(m.name)}')" title="HRBP가 시스템이 감지하지 못한 컨텍스트를 수동으로 등록 (§11-A)">+ HRBP Watch</button>
+      </div>
+      ${compExcludedNote}
+      <div class="signal-list">
+        ${(()=>{
+          const visible = sigs.filter(s=>!s._offset);
+          if (visible.length===0) return '<div style="color:var(--muted);font-size:12px">감지된 신호 없음 🟢</div>';
+          return visible.map((s,i)=>{
+            const isWatch = s.lvl === 'watch';
+            const isActive = !!s._override;
+            const itemClass = isWatch ? 'watch' : 'clickable';
+            if (isWatch) {
+              return `<div class="signal-item ${itemClass}">
+                <div class="sig-dot">👁️</div>
+                <div class="sig-text">
+                  <b>${escapeHtml(s.tag||'')}</b>
+                  <button class="watch-del-btn" title="HRBP Watch 해제" onclick="confirmDeleteWatch('${escapeHtml(m.empId)}','${escapeHtml(s._watch.id||'')}')">🗑️</button>
+                  <small>${escapeHtml(s.detail||'')}</small>
+                </div>
+              </div>`;
+            }
+            const badge = isActive ? `<span class="sig-active-badge" title="${escapeHtml(s._override.reason||'')}">🔄 다시 추적</span>` : '';
+            const btnLabel = isActive ? '🔄 재처리' : '🔇 맥락 처리';
+            const btnTitle = isActive
+              ? '이미 맥락 처리된 시그널입니다. 사유를 갱신하거나 다시 활성화할 수 있습니다.'
+              : '이 시그널을 6개월간 KPI에서 제외합니다 (사전 양해된 휴가/출산 등). 6개월 후 자동 재추적.';
+            return `<div class="signal-item clickable"
+              data-emp-id="${escapeHtml(m.empId)}" data-sig-kind="${escapeHtml(s.kind||'')}"
+              data-sig-tag="${escapeHtml(s.tag||'')}" data-sig-detail="${escapeHtml(s.detail||'')}"
+              data-sig-lvl="${s.lvl}" onclick="openOffsetModalFromEl(this)">
+              <div class="sig-dot">${({red:'🔴',orange:'🟠',yellow:'🟡',green:'🟢'})[s.lvl]||'⚪'}</div>
+              <div class="sig-text"><b>${escapeHtml(s.tag||'')}</b><button class="sig-offset-btn ${isActive?'is-offset':''}" title="${escapeHtml(btnTitle)}" onclick="event.stopPropagation(); openOffsetModalFromEl(this.closest('.signal-item'));">${btnLabel}</button>${badge}<small>${escapeHtml(s.detail||'')}</small></div>
+            </div>`;
+          }).join('');
+        })()}
+      </div>
+    </div>
+
+    <div class="p-card">
+      <div class="p-card-title">보상 변화 추이 <span class="p-card-hint">§7-5</span>
+        <a class="p-card-link" onclick="openCompDetailPage('${m.empId}')" title="보상 상세 페이지 (새 탭)">📊 상세 →</a>
+      </div>
+      <div class="chart-wrap compact"><canvas class="chart-mini" id="compChart"></canvas></div>
+      <div style="margin-top:10px;font-size:11px;color:var(--muted);line-height:1.5">
+        ${renderCompSummary(m)}
+      </div>
+      ${renderBonusTimeline(m)}
+      ${renderVestingGauge(m)}
+    </div>
+
+    <div class="p-card">
+      <div class="p-card-title">조직문화 응답 결과 추이 <span class="p-card-hint">§5-1 진단 문항 매핑</span></div>
+      ${renderSurveyTable(m)}
+    </div>
+
+    <div class="p-card">
+      <div class="p-card-title">휴가 사용 추이 <span class="p-card-hint">${m.leaveDate ? '§6-1, anchor=퇴사일−15일 (D-15 제외)' : '§6-1, 최근 6개월'}</span></div>
+      <div class="chart-wrap" style="height:200px"><canvas id="leaveChart"></canvas></div>
+      <div style="margin-top:8px;font-size:11px;color:var(--muted)">
+        최근 3M 월평균 <b>${(m.leave.filter(l=>l.m<=2).reduce((s,l)=>s+l.days,0)/3).toFixed(1)}일</b> · 직전 6M <b>${(m.leave.filter(l=>l.m>=3 && l.m<=8).reduce((s,l)=>s+l.days,0)/6).toFixed(1)}일</b>
+      </div>
+    </div>
+
+    <div class="p-card">
+      <div class="p-card-title">면담 액션 큐 <span class="p-card-hint">${m.grade} × ${topSignalLevel(sigs)} 매트릭스</span></div>
+      <div class="action-q">${renderActionQueue(m, sigs)}</div>
+    </div>
+
+    <div class="p-card" id="pNotesSection">
+      <div class="p-card-title">HRBP 히스토리 노트</div>
+      <textarea class="note-input" id="noteInput" placeholder="면담 기록, 관찰 사항, 후속 액션…&#10;&#10;💡 @sue · @gina · @jayden · @jia · @jay · @ren · @angie · @kelly 멘션 시 해당 HRBP에게 Slack DM 알림 (한글 닉네임도 가능: @수련 · @지나 등)"></textarea>
+      <div class="note-actions">
+        <button class="note-save" id="noteSaveBtn">저장</button>
+      </div>
+      <div class="note-list" id="noteList">
+        ${renderNotes(m.empId)}
+      </div>
+    </div>
+  `;
+
+  document.getElementById('panel').classList.add('open');
+  document.getElementById('panelOverlay').classList.add('open');
+
+  setTimeout(()=>{
+    drawCompChart(m);
+    drawSurveyChart(m);
+    drawLeaveChart(m);
+    bindNoteSave(m.empId);
+  }, 50);
+
+  if (_opts.scrollToNotes) {
+    setTimeout(()=>{
+      const notesSec = document.getElementById('pNotesSection');
+      if (notesSec) notesSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 320);
+  }
+}
+
+function gradeFullName(g){return ({S:'Significant',V:'Valued',GR:'Growth Required'})[g]||g;}
+
+const SURVEY_COLS = [
+  {key:'vision',     label:'비전공감'},
+  {key:'growth',     label:'성장체감·자기효능'},
+  {key:'recognition',label:'기여·인정체감'},
+  {key:'retention',  label:'잔류의지'},
+  {key:'enps',       label:'eNPS'}
+];
+function getSurveyRows(m){
+  if (Array.isArray(m.survey) && m.survey.length) return m.survey;
+  if (!m.eNPS || !m.eNPS.length) return [];
+  const seed = (m.empId||'').split('').reduce((s,c)=>s+c.charCodeAt(0),0);
+  const jitter = (i,k)=>{ const v = ((seed*7 + i*13 + k*31) % 100) / 100 - 0.5; return v; };
+  return m.eNPS.map((e,i)=>{
+    const base = e.v;
+    return {
+      y:e.y,
+      vision:     +(base + jitter(i,1)*1.4).toFixed(1),
+      growth:     +(base + jitter(i,2)*1.6).toFixed(1),
+      recognition:+(base + jitter(i,3)*1.5).toFixed(1),
+      retention:  +(base + jitter(i,4)*1.2).toFixed(1),
+      enps: base
+    };
+  });
+}
+function renderSurveyTable(m){
+  const rows = getSurveyRows(m);
+  if (!rows.length) return '<div style="color:var(--muted);font-size:12px">응답 이력 없음</div>';
+  return `<div class="chart-wrap" style="height:240px"><canvas id="surveyChart"></canvas></div>
+    <div style="margin-top:6px;font-size:11px;color:var(--muted)">⚠️ 0~10 척도 · 비전·성장·기여·잔류는 5점 척도, eNPS는 11점 척도. 점 위 숫자는 해당 연도 응답값.</div>`;
+}
+
+function drawSurveyChart(m){
+  const ctx = document.getElementById('surveyChart');
+  if (!ctx) return;
+  if (STATE.charts.survey) STATE.charts.survey.destroy();
+  const rows = getSurveyRows(m);
+  if (!rows.length) return;
+
+  const colors = ['#1496f5', '#22c55e', '#f59e0b', '#a855f7', '#ef4444'];
+  const datasets = SURVEY_COLS.map((c, i) => ({
+    label: c.label,
+    data: rows.map(r => r[c.key]),
+    borderColor: colors[i % colors.length],
+    backgroundColor: colors[i % colors.length] + '20',
+    borderWidth: 2.5,
+    tension: 0.25,
+    pointRadius: 5,
+    pointHoverRadius: 7,
+    pointBackgroundColor: '#fff',
+    pointBorderWidth: 2,
+    spanGaps: true
+  }));
+  const valueLabelPlugin = {
+    id: 'surveyValueLabels',
+    afterDatasetsDraw(chart) {
+      const { ctx } = chart;
+      ctx.save();
+      ctx.font = '600 10px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      chart.data.datasets.forEach((ds, di) => {
+        const meta = chart.getDatasetMeta(di);
+        meta.data.forEach((pt, i) => {
+          const v = ds.data[i];
+          if (v == null) return;
+          ctx.fillStyle = ds.borderColor;
+          ctx.fillText(v, pt.x, pt.y - 9);
+        });
+      });
+      ctx.restore();
+    }
+  };
+  STATE.charts.survey = new Chart(ctx, {
+    type: 'line',
+    data: { labels: rows.map(r => r.y), datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      layout: { padding: { top: 16 } },
+      plugins: {
+        legend: { display: true, position: 'bottom', labels: { font: { size: 11 }, boxWidth: 10, padding: 8 } },
+        tooltip: { mode: 'index' }
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+        y: { grid: { color: '#eef1f4' }, ticks: { font: { size: 10 } }, beginAtZero: true, suggestedMax: 10 }
+      }
+    },
+    plugins: [valueLabelPlugin]
+  });
+}
+
+function renderCompSummary(m){
+  const lastY = parseInt(CONFIG.SNAPSHOT_DATE.substring(0,4));
+  const cur = m.comp.find(c=>c.y===lastY);
+  const prev = m.comp.find(c=>c.y===lastY-1);
+  if (!cur || !prev) return '데이터 부족';
+  const yoy = ((cur.abs-prev.abs)/prev.abs*100).toFixed(1);
+  const fmt = n=>(n/1e8).toFixed(2)+'억';
+  return `${lastY-1} ${fmt(prev.abs)} → ${lastY} ${fmt(cur.abs)} (YoY <b>${yoy>=0?'+':''}${yoy}%</b>) · 전사평균 ${CONFIG.AVG_RAISE_PCT}%`;
+}
+
+/* §7-5 v2 — 보너스 타임라인 (스톡옵션 게이지 방식)
+ * Signing/Retention/Incentive 각각 별도 막대로 지급일~의무재직 만료일 표시.
+ * amortization 분배는 표시하지 않음 — 실지급액 그대로 노출.
+ */
+function renderBonusTimeline(m){
+  const allBonuses = [];
+  (m.comp || []).forEach(c => {
+    (c.bonus || []).forEach(b => {
+      if (b.amt > 0 && b.start) allBonuses.push(b);
+    });
+  });
+  if (allBonuses.length === 0) return '';
+
+  const today = new Date(CONFIG.SNAPSHOT_DATE);
+  // 가장 이른 시작일 ~ 가장 늦은 종료일을 전체 타임라인 범위로
+  let minStart = today, maxEnd = today;
+  const enriched = allBonuses.map(b => {
+    const start = new Date(b.start);
+    const end = new Date(start);
+    end.setMonth(end.getMonth() + (b.months || 24));
+    if (start < minStart) minStart = start;
+    if (end > maxEnd) maxEnd = end;
+    return { ...b, _start: start, _end: end };
+  });
+  const totalSpan = maxEnd - minStart;
+  if (totalSpan <= 0) return '';
+
+  const fmt = n => (n/1e6).toFixed(0) + 'M';
+  const fmtDate = d => `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}`;
+  const monthsLeft = (end) => {
+    if (end < today) return -Math.round((today - end) / (30.4*24*3600*1000));
+    return Math.round((end - today) / (30.4*24*3600*1000));
+  };
+
+  const rows = enriched.map(b => {
+    const left = ((b._start - minStart) / totalSpan * 100).toFixed(2);
+    const width = ((b._end - b._start) / totalSpan * 100).toFixed(2);
+    const cls = b.t === 'Retention' ? 'retention' : (b.t === 'Incentive' ? 'incentive' : 'signing');
+    const ml = monthsLeft(b._end);
+    const status = ml < 0 ? `만료 ${-ml}M 경과` : (ml === 0 ? '오늘 만료' : `잔여 ${ml}M`);
+    const warning = (ml >= 0 && ml <= 9) ? ' ⚠️' : '';
+    return `<div class="bonus-row">
+      <div class="b-label">${b.t}${warning}</div>
+      <div class="b-bar-wrap">
+        <div class="b-bar ${cls}" style="left:${left}%;width:${width}%" title="${fmtDate(b._start)} → ${fmtDate(b._end)} (${b.months||24}개월)"></div>
+      </div>
+      <div class="b-info">${fmt(b.amt)} · ${status}</div>
+    </div>`;
+  }).join('');
+
+  return `<div class="bonus-timeline">
+    <div class="bonus-timeline-title">현금성 보너스 타임라인 (실지급액 · 의무재직 만료일 기준) — D-9개월 이내 ⚠️</div>
+    ${rows}
+  </div>`;
+}
+
+function renderVestingGauge(m){
+  if (!m.stock || !m.stock.lastGrant) return '';
+  const total = m.stock.totalShares || 0;
+  const grants = m.stock.grants || [];
+
+  if (total <= 0) {
+    const totalM = (m.stock.vestYears || 4) * 12;
+    const elapsed = monthsDiff(m.stock.lastGrant, CONFIG.SNAPSHOT_DATE);
+    const pct = Math.min(100, (elapsed/totalM)*100);
+    const exMark = m.stock.exercised ? ' · 행사 이력 있음 ✅' : '';
+    return `<div style="margin-top:10px"><div style="font-size:11px;color:var(--muted);margin-bottom:4px">스톡옵션 베스팅 (마지막 부여 ${escapeHtml(m.stock.lastGrant)})${exMark} · 트랜치 데이터 없음</div>
+      <div class="gauge-row"><div class="gauge-bar"><div class="gauge-fill" style="width:${pct.toFixed(0)}%"></div></div>
+      <span class="gauge-label">${pct.toFixed(0)}% (${elapsed}/${totalM}M, 시간 기반)</span></div></div>`;
+  }
+
+  const vested = m.stock.vestedShares || 0;
+  const exercised = m.stock.exercisedShares || 0;
+  const available = Math.max(0, vested - exercised);
+  const unvested = Math.max(0, total - vested);
+  const pct = (n) => total > 0 ? (n / total * 100) : 0;
+  const fmt = (n) => Number(n).toLocaleString('ko-KR');
+
+  const grantBreakdown = grants.length >= 2 ? grants.map(g => {
+    const dateLbl = g.date || '미상';
+    const subPct = g.totalShares > 0 ? (g.vestedShares / g.totalShares * 100) : 0;
+    return `<div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:3px">
+      <span>· ${escapeHtml(dateLbl)} · ${fmt(g.totalShares)}주</span>
+      <span>vested ${subPct.toFixed(0)}% · 행사 ${fmt(g.exercisedShares)}주</span>
+    </div>`;
+  }).join('') : '';
+
+  return `<div style="margin-top:10px">
+    <div style="font-size:11px;color:var(--muted);margin-bottom:4px">
+      스톡옵션 베스팅 (${grants.length}건 부여, 마지막 ${escapeHtml(m.stock.lastGrant)})
+    </div>
+    <div style="display:flex;height:12px;border-radius:4px;overflow:hidden;background:#eef2f6">
+      <div style="background:#64748b;width:${pct(exercised).toFixed(2)}%" title="행사 완료 ${fmt(exercised)}주"></div>
+      <div style="background:#3b82f6;width:${pct(available).toFixed(2)}%" title="행사 가능 ${fmt(available)}주"></div>
+      <div style="background:#e5e7eb;width:${pct(unvested).toFixed(2)}%" title="미베스팅 ${fmt(unvested)}주"></div>
+    </div>
+    <div style="font-size:11px;margin-top:5px;line-height:1.6">
+      <b>vested ${pct(vested).toFixed(0)}%</b>
+      <span style="color:var(--muted)">(${fmt(vested)}/${fmt(total)}주)</span><br>
+      <span style="display:inline-flex;align-items:center;gap:3px;color:#64748b"><span style="display:inline-block;width:8px;height:8px;background:#64748b;border-radius:2px"></span>행사 ${fmt(exercised)}</span>
+      <span style="display:inline-flex;align-items:center;gap:3px;color:#3b82f6;margin-left:8px"><span style="display:inline-block;width:8px;height:8px;background:#3b82f6;border-radius:2px"></span>가능 ${fmt(available)}</span>
+      <span style="display:inline-flex;align-items:center;gap:3px;color:var(--muted);margin-left:8px"><span style="display:inline-block;width:8px;height:8px;background:#e5e7eb;border-radius:2px;border:1px solid #ddd"></span>미베스팅 ${fmt(unvested)}</span>
+    </div>
+    ${grantBreakdown}
+  </div>`;
+}
+
+/* §7-5 v2 — 보상 차트는 ABS 막대만 표시 (amortization 스택 폐기) */
+function drawCompChart(m){
+  const ctx = document.getElementById('compChart');
+  if (!ctx) return;
+  if (STATE.charts.comp) STATE.charts.comp.destroy();
+  const labels = m.comp.map(c=>c.y);
+  const baseData = m.comp.map(c=>c.abs/1e8);
+  STATE.charts.comp = new Chart(ctx, {
+    type:'bar',
+    data:{
+      labels,
+      datasets:[
+        {label:'Annual Base Salary (억)', data:baseData, backgroundColor:'#1496f5', borderRadius:4}
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:true, labels:{font:{size:10}, boxWidth:10}}},
+      scales:{
+        x:{grid:{display:false}, ticks:{font:{size:10}}},
+        y:{grid:{color:'#eef1f4'}, ticks:{font:{size:10}, callback:v=>v+'억'}}
+      }
+    }
+  });
+}
+
+function drawLeaveChart(m){
+  const ctx = document.getElementById('leaveChart');
+  if (!ctx) return;
+  if (STATE.charts.leave) STATE.charts.leave.destroy();
+  const isActive = !m.leaveDate;
+  const visible = isActive ? m.leave.filter(l=>l.m<=5) : m.leave;
+  const sorted = [...visible].sort((a,b)=>b.m-a.m);
+  const today = new Date();
+  const labelOf = (l) => {
+    if (l.y && l.mo) return `${l.y}.${String(l.mo).padStart(2,'0')}`;
+    if (isActive){
+      const d = new Date(today.getFullYear(), today.getMonth() - l.m, 1);
+      return `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}`;
+    }
+    return `M-${l.m}`;
+  };
+  STATE.charts.leave = new Chart(ctx, {
+    type:'bar',
+    data:{
+      labels:sorted.map(labelOf),
+      datasets:[
+        {type:'bar', label:'사용일수', data:sorted.map(l=>l.days),
+          backgroundColor:sorted.map(l=>l.m<=2?'#ff5e00':'#cfd4d8'), borderRadius:4, yAxisID:'y'},
+        {type:'line', label:'lead time(일)', data:sorted.map(l=>l.leadAvg),
+          borderColor:'#1496f5', backgroundColor:'transparent', tension:0.3, yAxisID:'y1', pointRadius:3}
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{
+        legend:{display:true, position:'bottom', labels:{font:{size:10}, boxWidth:10, padding:6}},
+        tooltip:{mode:'index', intersect:false}
+      },
+      scales:{
+        x:{grid:{display:false}, ticks:{font:{size:10}, maxRotation:0, autoSkip:false}},
+        y:{grid:{color:'#eef1f4'}, ticks:{font:{size:10}}, title:{display:true, text:'일/월', font:{size:10}}, beginAtZero:true},
+        y1:{position:'right', grid:{display:false}, ticks:{font:{size:10}}, title:{display:true, text:'lead time(일)', font:{size:10}}, beginAtZero:true}
+      }
+    }
+  });
+}
+
+function renderActionQueue(m, sigs){
+  const lvl = topSignalLevel(sigs);
+  const grade = m.grade;
+  const matrix = {
+    'S-red': {head:'S × 🔴 — 즉각 리텐션', items:[
+      '리더 케어 미팅 1:1 (이번주 내)',
+      'BP 미팅 (직무·보상·역할 기대 청취)',
+      '상위 리더 식사 자리 검토',
+      '보상/역할 재설계 옵션 사전 정리'
+    ]},
+    'S-orange': {head:'S × 🟠 — 원인 파악·역할 재정의', items:[
+      '몰입 저하 원인 1:1 (역할/팀/리더십 중 무엇?)',
+      '역할 재정의 또는 팀 전배 옵션 검토',
+      '리더와 1on1 간격 단축'
+    ]},
+    'S-yellow':{head:'S × 🟡 — 사이클 점검', items:[
+      '보상 사이클에서 격차 우선 보정',
+      '커리어 다음 단계 합의 (스코프·잡레벨)',
+      'Stock refresh 대상 검토'
+    ]},
+    'V-red':  {head:'V × 🔴 — 리더 케어 + BP 면담', items:[
+      '리더 케어 1:1, 톤 조정',
+      'BP 면담 → 리텐션/이동/exit 중 선택',
+      '면담 결과 노트화 후 즉시 사후 액션 결정'
+    ]},
+    'V-orange':{head:'V × 🟠 — 니즈 파악 + 솔루션', items:[
+      '니즈 인터뷰 (성장·관계·환경)',
+      '코칭 또는 짧은 사이드 프로젝트 매칭',
+      '잘 안되면 exit 또는 PIP 검토'
+    ]},
+    'V-yellow':{head:'V × 🟡 — 보상 시그널 점검', items:[
+      '보상 격차 사실 확인 (의도/오류)',
+      '평가 기록과 비교, 형평성 점검',
+      '필요 시 보상팀과 조정 협의'
+    ]},
+    'GR-red': {head:'GR × 🔴 — exit 안내', items:[
+      'exit 제안 또는 자연 퇴사 안내',
+      '면담 사유·일정·인수인계 정리'
+    ]},
+    'GR-orange':{head:'GR × 🟠 — 잦은 1on1·PIP 결정', items:[
+      'exit 제안 또는 PIP 공식 진행 결정',
+      '리더와 동조 후 1on1 빈도 증가'
+    ]},
+    'GR-yellow':{head:'GR × 🟡 — 모니터링', items:[
+      '잦은 1on1로 모니터링',
+      '저성과 강화 시 PIP 트리거 검토'
+    ]},
+    'S-green':  {head:'S × 🟢 — 성장 기회 설계', items:['차기 리더십 또는 도전 과제 매칭','내부 멘토링/세미나 참여 권유']},
+    'V-green':  {head:'V × 🟢 — 유지', items:['정기 1on1 유지','단기 사이드 챌린지 큐레이션']},
+    'GR-green':{head:'GR × 🟢 — 모니터링', items:['1on1 빈도 유지','다음 평가까지 변화 관찰']}
+  };
+  const key = `${grade}-${lvl}`;
+  const a = matrix[key] || {head:'기본 가이드', items:['1:1 진행','원인 파악','후속 액션 메모']};
+  return `<b>${a.head}</b><ul>${a.items.map(i=>`<li>${i}</li>`).join('')}</ul>`;
+}
+
+function renderNotes(empId){
+  const list = STATE.notes[empId] || [];
+  if (list.length === 0) return '<div style="color:var(--muted);font-size:11px;padding:8px 0">아직 기록된 노트가 없습니다.</div>';
+  return list.map(n=>{
+    const dt = n.datetime || n.date || '';
+    const authorRaw = String(n.author||'HRBP');
+    const dispAuthor = authorRaw.replace(/@bucketplace\.net$/, '');
+    const id = n.id || '';
+    const editable = !!id;
+    return `<div class="note-item" data-note-id="${escapeHtml(id)}" data-emp-id="${escapeHtml(empId)}">
+      <div class="note-meta">
+        <span class="author">${escapeHtml(dispAuthor)}</span>
+        <span class="meta-right">
+          <span class="dt">${escapeHtml(dt)}</span>
+          ${editable ? `<button class="note-edit-btn" title="수정" onclick="startEditNote('${escapeHtml(empId)}','${escapeHtml(id)}')">✏️</button>
+          <button class="note-del-btn" title="삭제" onclick="confirmDeleteNote('${escapeHtml(empId)}','${escapeHtml(id)}')">🗑️</button>` : ''}
+        </span>
+      </div>
+      <div class="note-content">${highlightMentions(n.text)}</div>
+    </div>`;
+  }).join('');
+}
+
+function escapeHtml(s){return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);}
+
+const HRBP_LIST = [
+  { name: 'Sue',    aliases: ['sue', '수련'] },
+  { name: 'Gina',   aliases: ['gina', '지나'] },
+  { name: 'Jayden', aliases: ['jayden', '제이든'] },
+  { name: 'Jia',    aliases: ['jia', '지아'] },
+  { name: 'Jay',    aliases: ['jay', '제이'] },
+  { name: 'Ren',    aliases: ['ren', '렌'] },
+  { name: 'Angie',  aliases: ['angie', '앤지'] },
+  { name: 'Kelly',  aliases: ['kelly', '켈리'] }
+];
+const HRBP_ALIAS_SET = (function(){
+  const s = new Set();
+  HRBP_LIST.forEach(h => h.aliases.forEach(a => s.add(a.toLowerCase())));
+  return s;
+})();
+
+function highlightMentions(text){
+  const escaped = escapeHtml(text || '');
+  return escaped.replace(/@([a-zA-Z가-힣]+)/g, (full, handle)=>{
+    return HRBP_ALIAS_SET.has(handle.toLowerCase())
+      ? `<span class="mention">@${handle}</span>`
+      : full;
+  });
+}
+
+function bindMentionAutocomplete(textarea){
+  if (!textarea || textarea._mentionBound) return;
+  textarea._mentionBound = true;
+
+  let dropdown = null;
+  let matches = [];
+  let activeIdx = 0;
+  let queryStart = -1;
+
+  function close(){
+    if (dropdown) { dropdown.remove(); dropdown = null; }
+    matches = []; activeIdx = 0; queryStart = -1;
+  }
+
+  function findQuery(){
+    const pos = textarea.selectionStart;
+    const before = textarea.value.substring(0, pos);
+    const m = before.match(/(?:^|\s)@([a-zA-Z가-힣]*)$/);
+    if (!m) return null;
+    return { start: pos - m[1].length - 1, query: m[1].toLowerCase() };
+  }
+
+  function render(){
+    if (!dropdown) {
+      dropdown = document.createElement('div');
+      dropdown.className = 'mention-dropdown';
+      const parent = textarea.parentElement;
+      if (parent && getComputedStyle(parent).position === 'static') {
+        parent.style.position = 'relative';
+      }
+      parent.appendChild(dropdown);
+    }
+    dropdown.style.left = textarea.offsetLeft + 'px';
+    dropdown.style.top = (textarea.offsetTop + textarea.offsetHeight + 4) + 'px';
+    dropdown.innerHTML = matches.map((h, i)=>`
+      <div class="mi ${i===activeIdx?'active':''}" data-i="${i}">
+        <span class="nm">${escapeHtml(h.name)}</span>
+        <span class="al">@${escapeHtml(h.aliases[0])} · @${escapeHtml(h.aliases[1])}</span>
+      </div>
+    `).join('');
+    dropdown.querySelectorAll('.mi').forEach(el=>{
+      el.addEventListener('mousedown', e=>{ e.preventDefault(); pick(parseInt(el.dataset.i,10)); });
+    });
+  }
+
+  function pick(idx){
+    if (idx < 0 || idx >= matches.length) return;
+    const chosen = matches[idx];
+    const insert = '@' + chosen.aliases[0] + ' ';
+    const pos = textarea.selectionStart;
+    const before = textarea.value.substring(0, queryStart);
+    const after = textarea.value.substring(pos);
+    textarea.value = before + insert + after;
+    const newPos = (before + insert).length;
+    textarea.selectionStart = textarea.selectionEnd = newPos;
+    close();
+    textarea.focus();
+  }
+
+  textarea.addEventListener('keydown', e=>{
+    if (!dropdown || matches.length === 0) return;
+    if (e.key === 'ArrowDown') {
+      e.preventDefault(); activeIdx = (activeIdx + 1) % matches.length; render();
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault(); activeIdx = (activeIdx - 1 + matches.length) % matches.length; render();
+    } else if (e.key === 'Enter' || e.key === 'Tab') {
+      e.preventDefault(); pick(activeIdx);
+    } else if (e.key === 'Escape') {
+      e.preventDefault(); close();
+    }
+  });
+
+  textarea.addEventListener('keyup', e=>{
+    if (['ArrowDown','ArrowUp','Enter','Tab','Escape'].includes(e.key)) return;
+    const q = findQuery();
+    if (!q) { close(); return; }
+    queryStart = q.start;
+    matches = HRBP_LIST.filter(h =>
+      h.aliases.some(a => a.toLowerCase().startsWith(q.query)) ||
+      h.name.toLowerCase().startsWith(q.query)
+    );
+    if (matches.length === 0) { close(); return; }
+    activeIdx = 0;
+    render();
+  });
+
+  textarea.addEventListener('blur', ()=> setTimeout(close, 100));
+}
+
+function bindNoteSave(empId){
+  const btn = document.getElementById('noteSaveBtn');
+  const input = document.getElementById('noteInput');
+  bindMentionAutocomplete(input);
+  btn.addEventListener('click', ()=>{
+    const text = input.value.trim();
+    if (!text) return;
+    btn.disabled = true; btn.textContent = '저장 중…';
+    const mem = (getData().members||[]).find(x => x.empId === empId);
+    const memberName = mem ? mem.name : '';
+    saveNote({ empId, text, memberName }, (saved)=>{
+      STATE.notes[empId] = STATE.notes[empId] || [];
+      STATE.notes[empId].unshift({
+        id: saved && saved.id || '',
+        datetime: saved && saved.datetime || '',
+        author: saved && saved.author || '',
+        text
+      });
+      input.value = '';
+      btn.disabled = false; btn.textContent = '저장';
+      document.getElementById('noteList').innerHTML = renderNotes(empId);
+      renderAll();
+    }, (err)=>{
+      btn.disabled = false; btn.textContent = '저장';
+      showError('노트 저장 실패: ' + err);
+    });
+  });
+}
+
+function startEditNote(empId, id){
+  const item = document.querySelector(`.note-item[data-note-id="${id}"]`);
+  if (!item) return;
+  const list = STATE.notes[empId] || [];
+  const note = list.find(n => n.id === id);
+  if (!note) return;
+  document.querySelectorAll('.note-item.editing').forEach(el => {
+    el.classList.remove('editing');
+    const ea = el.querySelector('.note-edit-area');
+    if (ea) ea.remove();
+  });
+  item.classList.add('editing');
+  const editArea = document.createElement('div');
+  editArea.className = 'note-edit-area';
+  editArea.innerHTML = `
+    <textarea id="editNoteText__${id}">${escapeHtml(note.text)}</textarea>
+    <div class="edit-actions">
+      <button class="cancel-btn" onclick="cancelEditNote('${empId}','${id}')">취소</button>
+      <button class="save-btn" onclick="submitEditNote('${empId}','${id}')">저장</button>
+    </div>`;
+  item.appendChild(editArea);
+  const ta = editArea.querySelector('textarea');
+  bindMentionAutocomplete(ta);
+  ta.focus();
+  ta.setSelectionRange(ta.value.length, ta.value.length);
+}
+
+function cancelEditNote(empId, id){
+  const item = document.querySelector(`.note-item[data-note-id="${id}"]`);
+  if (!item) return;
+  item.classList.remove('editing');
+  const ea = item.querySelector('.note-edit-area');
+  if (ea) ea.remove();
+}
+
+function submitEditNote(empId, id){
+  const ta = document.getElementById('editNoteText__' + id);
+  if (!ta) return;
+  const text = ta.value.trim();
+  if (!text) { showError('내용이 비어있습니다.'); return; }
+  const item = document.querySelector(`.note-item[data-note-id="${id}"]`);
+  const saveBtn = item && item.querySelector('.save-btn');
+  if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = '저장 중…'; }
+  saveNote({ empId, text, id }, (saved)=>{
+    const list = STATE.notes[empId] || [];
+    const idx = list.findIndex(n => n.id === id);
+    if (idx >= 0) {
+      list[idx] = {
+        id: saved && saved.id || id,
+        datetime: saved && saved.datetime || list[idx].datetime,
+        author: saved && saved.author || list[idx].author,
+        text
+      };
+      list.sort((a,b)=>(b.datetime||'').localeCompare(a.datetime||''));
+    }
+    document.getElementById('noteList').innerHTML = renderNotes(empId);
+    renderAll();
+  }, (err)=>{
+    if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = '저장'; }
+    showError('노트 수정 실패: ' + err);
+  });
+}
+
+function confirmDeleteNote(empId, id){
+  if (!confirm('이 노트를 삭제할까요?\n삭제 후 복구되지 않습니다.')) return;
+  if (!window.google || !window.google.script || !window.google.script.run){
+    const list = STATE.notes[empId] || [];
+    STATE.notes[empId] = list.filter(n => n.id !== id);
+    document.getElementById('noteList').innerHTML = renderNotes(empId);
+    return;
+  }
+  google.script.run
+    .withSuccessHandler(()=>{
+      STATE.notes[empId] = (STATE.notes[empId]||[]).filter(n => n.id !== id);
+      document.getElementById('noteList').innerHTML = renderNotes(empId);
+      renderAll();
+    })
+    .withFailureHandler(e=>showError('노트 삭제 실패: ' + (e.message||e)))
+    .deleteNote(id);
+}
+
+/* ============================================================
+   §16-3 Offset (시그널 맥락 처리) — 모달
+   ============================================================ */
+
+let _offsetCtx = null;
+
+function openOffsetModalFromEl(el){
+  if (!el || !el.dataset) return;
+  openOffsetModal(
+    el.dataset.empId,
+    el.dataset.sigKind,
+    el.dataset.sigTag,
+    el.dataset.sigDetail,
+    el.dataset.sigLvl
+  );
+}
+
+function openOffsetModal(empId, kind, tag, detail, lvl){
+  const m = (getData().members||[]).find(x => x.empId === empId);
+  if (!m) return;
+  _offsetCtx = { empId, kind, tag, detail, lvl };
+
+  const emoji = ({red:'🔴',orange:'🟠',yellow:'🟡',green:'🟢'})[lvl] || '🔴';
+  document.getElementById('offsetModalEmoji').textContent = emoji;
+  document.getElementById('offsetModalTag').textContent = tag || '시그널 맥락 처리';
+  document.getElementById('offsetModalDetail').textContent = detail || '';
+
+  const ov = (m.overrides||[]).find(o => o.kind === kind);
+  const histEl = document.getElementById('offsetModalHistory');
+  const reasonEl = document.getElementById('offsetModalReason');
+  const suppressEl = document.getElementById('offsetModalSuppress');
+  if (ov) {
+    const author = (ov.author||'').replace(/@bucketplace\.net$/, '');
+    histEl.innerHTML = `<div class="h-head">기존 처리 · ${escapeHtml(author||'?')} · ${escapeHtml(ov.datetime||'')}</div>
+      <div>${ov.suppress ? '☑ KPI 제외' : '☐ 다시 추적 (활성)'} · ${escapeHtml(ov.reason||'')}</div>
+      <div style="color:var(--muted);font-size:10px;margin-top:4px">새 사유 입력 시 위 처리는 history에만 남고, 새 결정이 활성됩니다.</div>`;
+    histEl.style.display = 'block';
+    reasonEl.value = '';
+    suppressEl.checked = !!ov.suppress;
+  } else {
+    histEl.style.display = 'none';
+    reasonEl.value = '';
+    suppressEl.checked = true;
+  }
+
+  document.getElementById('offsetModalBg').classList.add('open');
+  setTimeout(()=>reasonEl.focus(), 50);
+}
+
+function closeOffsetModal(){
+  document.getElementById('offsetModalBg').classList.remove('open');
+  _offsetCtx = null;
+}
+
+function submitOffsetModal(){
+  if (!_offsetCtx) return;
+  const reason = document.getElementById('offsetModalReason').value.trim();
+  if (!reason){ showError('사유를 입력해주세요.'); return; }
+  const suppress = document.getElementById('offsetModalSuppress').checked;
+  const btn = document.getElementById('offsetModalSubmit');
+  btn.disabled = true; btn.textContent = '저장 중…';
+  const ctx = _offsetCtx;
+
+  const onDone = (saved) => {
+    btn.disabled = false; btn.textContent = '저장 + 적용';
+    const data = getData();
+    const m = (data.members||[]).find(x => x.empId === ctx.empId);
+    if (m) {
+      m.overrides = m.overrides || [];
+      const idx = m.overrides.findIndex(o => o.kind === ctx.kind);
+      const ovOut = saved && saved.override;
+      const newEntry = {
+        kind: ctx.kind,
+        suppress: ovOut ? !!ovOut.suppress : suppress,
+        reason: reason,
+        datetime: (ovOut && ovOut.datetime) || new Date().toISOString().substring(0,19).replace('T',' '),
+        author: (ovOut && ovOut.author) || ''
+      };
+      if (idx >= 0) m.overrides[idx] = newEntry;
+      else m.overrides.push(newEntry);
+      delete m._sigs;
+
+      if (saved && saved.note) {
+        STATE.notes[ctx.empId] = STATE.notes[ctx.empId] || [];
+        STATE.notes[ctx.empId].unshift({
+          id: saved.note.id || '',
+          datetime: saved.note.datetime || '',
+          author: saved.note.author || '',
+          text: saved.note.text || ''
+        });
+      }
+      openPanel(m.empId);
+      renderTable();
+      renderKPI();
+    }
+    closeOffsetModal();
+  };
+
+  const onErr = (err) => {
+    btn.disabled = false; btn.textContent = '저장 + 적용';
+    showError('저장 실패: ' + (err.message||err||''));
+  };
+
+  if (window.google && window.google.script && window.google.script.run){
+    google.script.run
+      .withSuccessHandler(onDone)
+      .withFailureHandler(onErr)
+      .saveContextOverride({
+        empId: ctx.empId,
+        kind: ctx.kind,
+        signalLabel: ctx.tag,
+        reason: reason,
+        suppress: suppress
+      });
+  } else {
+    onDone({ override: { suppress: suppress, datetime: new Date().toISOString().substring(0,19).replace('T',' '), author: '(local)' } });
+  }
+}
+
+/* ============================================================
+   §11-A HRBP Watch (Manual Onset) — 모달 + 등록 + 삭제
+   ============================================================ */
+
+let _watchCtx = null;
+
+function openWatchModal(empId, name){
+  _watchCtx = { empId, name };
+  document.getElementById('watchModalMember').textContent = `대상: ${name} (${empId})`;
+  document.getElementById('watchModalCategory').value = '병역특례';
+  document.getElementById('watchModalReason').value = '';
+  // 기본 리뷰 시점: 3개월 후
+  const r = new Date();
+  r.setMonth(r.getMonth() + 3);
+  document.getElementById('watchModalReview').value = r.toISOString().substring(0,10);
+  document.getElementById('watchModalBg').classList.add('open');
+  setTimeout(()=>document.getElementById('watchModalReason').focus(), 50);
+}
+
+function closeWatchModal(){
+  document.getElementById('watchModalBg').classList.remove('open');
+  _watchCtx = null;
+}
+
+function submitWatchModal(){
+  if (!_watchCtx) return;
+  const reason = document.getElementById('watchModalReason').value.trim();
+  if (!reason){ showError('사유를 입력해주세요.'); return; }
+  const category = document.getElementById('watchModalCategory').value;
+  const reviewAt = document.getElementById('watchModalReview').value;
+  const btn = document.getElementById('watchModalSubmit');
+  btn.disabled = true; btn.textContent = '등록 중…';
+  const ctx = _watchCtx;
+
+  const onDone = (saved) => {
+    btn.disabled = false; btn.textContent = '등록';
+    const data = getData();
+    const m = (data.members||[]).find(x => x.empId === ctx.empId);
+    if (m) {
+      m.manualSignals = m.manualSignals || [];
+      m.manualSignals.unshift({
+        id: (saved && saved.id) || ('w_local_' + Date.now()),
+        category, reason, reviewAt,
+        datetime: (saved && saved.datetime) || new Date().toISOString().substring(0,19).replace('T',' '),
+        author: (saved && saved.author) || '(local)'
+      });
+      delete m._sigs;
+      if (saved && saved.note) {
+        STATE.notes[ctx.empId] = STATE.notes[ctx.empId] || [];
+        STATE.notes[ctx.empId].unshift({
+          id: saved.note.id || '',
+          datetime: saved.note.datetime || '',
+          author: saved.note.author || '',
+          text: saved.note.text || ''
+        });
+      }
+      openPanel(m.empId);
+      renderTable();
+      renderKPI();
+    }
+    closeWatchModal();
+  };
+
+  const onErr = (err) => {
+    btn.disabled = false; btn.textContent = '등록';
+    showError('등록 실패: ' + (err.message||err||''));
+  };
+
+  if (window.google && window.google.script && window.google.script.run){
+    google.script.run
+      .withSuccessHandler(onDone)
+      .withFailureHandler(onErr)
+      .saveManualSignal({
+        empId: ctx.empId,
+        memberName: ctx.name,
+        category: category,
+        reason: reason,
+        reviewAt: reviewAt
+      });
+  } else {
+    onDone({});
+  }
+}
+
+function confirmDeleteWatch(empId, watchId){
+  if (!confirm('이 HRBP Watch 항목을 해제할까요?')) return;
+
+  const onDone = () => {
+    const data = getData();
+    const m = (data.members||[]).find(x => x.empId === empId);
+    if (m) {
+      m.manualSignals = (m.manualSignals||[]).filter(w => w.id !== watchId);
+      delete m._sigs;
+      openPanel(m.empId);
+      renderTable();
+      renderKPI();
+    }
+  };
+
+  if (window.google && window.google.script && window.google.script.run){
+    google.script.run
+      .withSuccessHandler(onDone)
+      .withFailureHandler(e=>showError('Watch 삭제 실패: ' + (e.message||e)))
+      .deleteManualSignal(watchId);
+  } else {
+    onDone();
+  }
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    const offBg = document.getElementById('offsetModalBg');
+    if (offBg && offBg.classList.contains('open')) { closeOffsetModal(); return; }
+    const wBg = document.getElementById('watchModalBg');
+    if (wBg && wBg.classList.contains('open')) { closeWatchModal(); return; }
+  }
+});
+document.addEventListener('click', e => {
+  const offBg = document.getElementById('offsetModalBg');
+  if (offBg && e.target === offBg) closeOffsetModal();
+  const wBg = document.getElementById('watchModalBg');
+  if (wBg && e.target === wBg) closeWatchModal();
+});
+
+function saveNote(note, onSuccess, onFail){
+  if (window.google && window.google.script && window.google.script.run){
+    google.script.run
+      .withSuccessHandler(onSuccess)
+      .withFailureHandler(e=>onFail(e.message||e))
+      .saveNote(note);
+    return;
+  }
+  try{
+    const k = 'psd:notes';
+    const all = JSON.parse(localStorage.getItem(k)||'{}');
+    all[note.empId] = all[note.empId] || [];
+    const now = new Date();
+    const datetime = now.toISOString().replace('T',' ').substring(0,19);
+    if (note.id) {
+      const idx = all[note.empId].findIndex(n => n.id === note.id);
+      if (idx >= 0) all[note.empId][idx] = { ...all[note.empId][idx], text: note.text, datetime };
+      localStorage.setItem(k, JSON.stringify(all));
+      onSuccess({ ok:true, id:note.id, datetime, author:'(local)', text:note.text, action:'update' });
+    } else {
+      const id = 'n_local_' + Date.now();
+      const saved = { id, datetime, author:'(local)', text:note.text };
+      all[note.empId].unshift(saved);
+      localStorage.setItem(k, JSON.stringify(all));
+      onSuccess({ ok:true, ...saved, action:'create' });
+    }
+  } catch(e){onFail(e.message);}
+}
+
+function loadNotesFromLocal(){
+  try{
+    const k = 'psd:notes';
+    const all = JSON.parse(localStorage.getItem(k)||'{}');
+    STATE.notes = all;
+  }catch(e){}
+}
+
+document.getElementById('panelClose').addEventListener('click', closePanel);
+document.getElementById('panelOverlay').addEventListener('click', closePanel);
+function closePanel(){
+  document.getElementById('panel').classList.remove('open');
+  document.getElementById('panelOverlay').classList.remove('open');
+  STATE.selectedEmpId = null;
+  document.querySelectorAll('.member-tbl tbody tr').forEach(tr=>tr.classList.remove('selected'));
+}
+
+function showError(msg){
+  const box = document.getElementById('errBox');
+  box.textContent = '⚠️ ' + msg;
+  box.classList.add('show');
+}
+
+function init(){
+  const today = new Date();
+  const todayStr = today.getFullYear() + '-'
+    + String(today.getMonth()+1).padStart(2,'0') + '-'
+    + String(today.getDate()).padStart(2,'0');
+  CONFIG.SNAPSHOT_DATE = todayStr;
+  const datePick = document.getElementById('snapshotDate');
+  if (datePick) datePick.value = todayStr;
+  document.getElementById('refTag').textContent = `데이터 기준일 ${CONFIG.SNAPSHOT_DATE}`;
+  document.getElementById('snapshotDate').addEventListener('change', e=>{
+    CONFIG.SNAPSHOT_DATE = e.target.value;
+    document.getElementById('refTag').textContent = `데이터 기준일 ${CONFIG.SNAPSHOT_DATE}`;
+    getData().members.forEach(m=>{delete m._sigs;});
+    renderAll();
+  });
+
+  const notesToggle = document.getElementById('kpi-notes-toggle');
+  if (notesToggle) notesToggle.addEventListener('click', ()=>{
+    STATE.filterHasNotes = !STATE.filterHasNotes;
+    renderAll();
+  });
+
+  if (window.google && window.google.script && window.google.script.run){
+    showLoginScreen();
+  } else {
+    document.getElementById('loginScreen').style.display = 'none';
+    loadNotesFromLocal();
+    buildFilterOptions();
+    renderAll();
+  }
+}
+
+function showLoginScreen(){
+  const loginScreen = document.getElementById('loginScreen');
+  const emailEl = document.getElementById('loginEmail');
+  const pwEl = document.getElementById('loginPw');
+  const btn = document.getElementById('loginBtn');
+  const errEl = document.getElementById('loginError');
+
+  loginScreen.style.display = 'flex';
+
+  google.script.run
+    .withSuccessHandler(email => {
+      emailEl.textContent = email || '(로그인 정보 없음)';
+      btn.disabled = !email;
+      if (email) pwEl.focus();
+    })
+    .withFailureHandler(e => {
+      emailEl.textContent = '(불러오기 실패: ' + (e.message||e) + ')';
+    })
+    .getCurrentUserEmail();
+
+  const submit = () => {
+    const pw = pwEl.value;
+    if (!pw) {
+      errEl.style.display = 'block';
+      errEl.textContent = '비밀번호를 입력해주세요.';
+      pwEl.focus();
+      return;
+    }
+    btn.disabled = true;
+    pwEl.disabled = true;
+    btn.innerHTML = '<span class="login-spinner"></span>인증 중...';
+    errEl.style.display = 'none';
+
+    google.script.run
+      .withSuccessHandler(result => {
+        if (result.ok) {
+          loginScreen.style.display = 'none';
+          setUserAvatar(result.email);
+          loadDashboardData();
+        } else {
+          errEl.style.display = 'block';
+          if (result.reason === 'email') {
+            errEl.innerHTML = `<b>${result.email || '(이메일 미확인)'}</b> 계정은 권한 목록에 없습니다.<br>관리자(sue.choi@bucketplace.net)에게 문의해주세요.`;
+          } else {
+            errEl.textContent = '비밀번호가 올바르지 않습니다.';
+            pwEl.value = '';
+            setTimeout(()=>pwEl.focus(), 50);
+          }
+          btn.disabled = false;
+          pwEl.disabled = false;
+          btn.textContent = '비밀번호 입력하기';
+        }
+      })
+      .withFailureHandler(e => {
+        errEl.style.display = 'block';
+        errEl.textContent = '인증 오류: ' + (e.message||e);
+        btn.disabled = false;
+        pwEl.disabled = false;
+        btn.textContent = '비밀번호 입력하기';
+      })
+      .verifyAccess(pw);
+  };
+  btn.addEventListener('click', submit);
+  pwEl.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); submit(); }
+  });
+}
+
+function setUserAvatar(email){
+  const av = document.getElementById('userAvatar');
+  if (!av) return;
+  if (!email) { av.style.display = 'none'; return; }
+  av.textContent = String(email).trim().charAt(0).toUpperCase() || '?';
+  av.title = email;
+  av.style.display = 'flex';
+}
+
+function loadDashboardData(){
+  document.getElementById('refTag').textContent = '로딩 중…';
+  google.script.run
+    .withSuccessHandler(d=>{
+      window.PSD_DATA = d;
+      loadNotesFromAppsScript();
+      buildFilterOptions();
+      renderAll();
+      document.getElementById('refTag').textContent = `데이터 기준일 ${CONFIG.SNAPSHOT_DATE}`;
+    })
+    .withFailureHandler(e=>{
+      showError('데이터 로드 실패: ' + (e.message||e));
+      loadNotesFromLocal();
+      buildFilterOptions();
+      renderAll();
+    })
+    .getAllData();
+}
+
+function loadNotesFromAppsScript(){
+  if (window.google && window.google.script && window.google.script.run){
+    google.script.run
+      .withSuccessHandler(notes=>{STATE.notes = notes||{}; renderAll();})
+      .withFailureHandler(()=>{})
+      .getAllNotes();
+  }
+}
+
+init();
+</script>
+</body>
+</html>
