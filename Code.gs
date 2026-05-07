@@ -32,7 +32,14 @@ const ALLOWED_HRBPS = [
   'imkelly@bucketplace.net'
 ];
 
-const HRBP_PASSWORD = 'ohousepnc2026';
+/* HRBP 비밀번호 — Apps Script Properties에 HRBP_PASSWORD 키로 저장 권장.
+ * Properties 미설정 시 아래 fallback 사용 (배포 직후 Properties 세팅까지 임시).
+ * 보안: 가능한 빨리 Properties로 옮기고 이 fallback 상수는 빈 문자열로 비워두세요. */
+function getHrbpPassword_() {
+  const fromProps = PropertiesService.getScriptProperties().getProperty('HRBP_PASSWORD');
+  if (fromProps) return fromProps;
+  return ''; // ← Properties 세팅 후 비워둘 것
+}
 
 const HRBP_DIRECTORY = {
   'sue.choi@bucketplace.net':  { slackId: 'U010P6T98RM', name: 'Sue',    aliases: ['sue', '수련'] },
@@ -64,16 +71,32 @@ const ORG_RESTRICTIONS = {
   'imkelly@bucketplace.net': ['Global Business', '오늘의집페이']
 };
 
-const CONFIG = {
-  PSD_MASTER_ID: '1I0BGxqnt9gOG-sWllFCAwseSyqEFvehPoYNtlB9hdtw',
+/* 직책 제외 목록 — 키=이메일, 값=숨길 직책 배열.
+ * Ren·Angie는 본인 조직 데이터에서 MP(Manager Position?) 직책자 숨김 처리.
+ * (MP는 리더급으로, 동료 평가/보상 데이터를 같은 시트에서 보지 않도록.) */
+const POSITION_RESTRICTIONS = {
+  'jm.kim@bucketplace.net': ['MP'],
+  'yj.lee@bucketplace.net': ['MP']
+};
 
-  SOURCE_MEMBERS:   { id: '1yH-Dkv9Wfr_0PUx2TzU1h4xxqB0GFWp1KrTf74YQQ64', tab: 'raw' },
-  SOURCE_RATINGS:   { id: '1yH-Dkv9Wfr_0PUx2TzU1h4xxqB0GFWp1KrTf74YQQ64', tab: '평가이력' },
-  SOURCE_SURVEY:    { id: '1rZDVj2SGp352ipJ0RTAREhP6hbHzHk7YXFs0Q8LJ8f0', tab: 'eNPS진단' },
-  SOURCE_COMP:      { id: '1yH-Dkv9Wfr_0PUx2TzU1h4xxqB0GFWp1KrTf74YQQ64', tab: '보상이력' },
-  SOURCE_STOCK:     { id: '1yH-Dkv9Wfr_0PUx2TzU1h4xxqB0GFWp1KrTf74YQQ64', tab: '스톡옵션이력' },
-  SOURCE_VEST:      { id: '1yH-Dkv9Wfr_0PUx2TzU1h4xxqB0GFWp1KrTf74YQQ64', tab: '베스팅일정' },
-  SOURCE_LEAVE:     { id: '1r1vrgSGDqZ2KSkWzC8O3rfaYAIDRkEwJvWJeeWAiStU', tab: '' },
+/* 시트 ID는 Apps Script Properties에서 읽어옴 (코드 평문 노출 방지).
+ * 미설정 시 fallback 빈 문자열 → 해당 데이터 로딩 자동 skip.
+ * 세팅: Apps Script 편집기 → 톱니바퀴(프로젝트 설정) → 스크립트 속성 → 다음 키 추가:
+ *   PSD_MASTER_ID, SHEET_PEOPLE_RAW_ID, SHEET_SURVEY_ID, SHEET_LEAVE_ID
+ *   (peopleRaw 시트에는 raw / 평가이력 / 보상이력 / 스톡옵션이력 / 베스팅일정 탭이 모두 들어 있음) */
+function getSheetId_(propKey) {
+  return PropertiesService.getScriptProperties().getProperty(propKey) || '';
+}
+
+const CONFIG = {
+  get PSD_MASTER_ID()   { return getSheetId_('PSD_MASTER_ID'); },
+  get SOURCE_MEMBERS()  { return { id: getSheetId_('SHEET_PEOPLE_RAW_ID'), tab: 'raw' }; },
+  get SOURCE_RATINGS()  { return { id: getSheetId_('SHEET_PEOPLE_RAW_ID'), tab: '평가이력' }; },
+  get SOURCE_SURVEY()   { return { id: getSheetId_('SHEET_SURVEY_ID'),    tab: 'eNPS진단' }; },
+  get SOURCE_COMP()     { return { id: getSheetId_('SHEET_PEOPLE_RAW_ID'), tab: '보상이력' }; },
+  get SOURCE_STOCK()    { return { id: getSheetId_('SHEET_PEOPLE_RAW_ID'), tab: '스톡옵션이력' }; },
+  get SOURCE_VEST()     { return { id: getSheetId_('SHEET_PEOPLE_RAW_ID'), tab: '베스팅일정' }; },
+  get SOURCE_LEAVE()    { return { id: getSheetId_('SHEET_LEAVE_ID'),     tab: '' }; },
   SOURCE_MEETINGS:  { id: '', tab: '' }
 };
 
@@ -118,18 +141,41 @@ function getUserAllowedOrgs_(email) {
   return null;
 }
 
+function getUserExcludedPositions_(email) {
+  if (!email) return [];
+  const lower = String(email).toLowerCase().trim();
+  for (const key of Object.keys(POSITION_RESTRICTIONS)) {
+    if (String(key).toLowerCase().trim() === lower) {
+      return POSITION_RESTRICTIONS[key];
+    }
+  }
+  return [];
+}
+
 function applyOrgFilter_(data, email) {
   const allowedOrgs = getUserAllowedOrgs_(email);
-  if (!allowedOrgs || !allowedOrgs.length) return data;
-  const set = new Set(allowedOrgs.map(o => String(o).trim()));
-  const filteredMembers = (data.members || []).filter(m => set.has(String(m.org1 || '').trim()));
+  const excludedPositions = getUserExcludedPositions_(email);
+  if ((!allowedOrgs || !allowedOrgs.length) && (!excludedPositions || !excludedPositions.length)) return data;
+
+  let filteredMembers = data.members || [];
+  if (allowedOrgs && allowedOrgs.length) {
+    const orgSet = new Set(allowedOrgs.map(o => String(o).trim()));
+    filteredMembers = filteredMembers.filter(m => orgSet.has(String(m.org1 || '').trim()));
+  }
+  if (excludedPositions && excludedPositions.length) {
+    const posSet = new Set(excludedPositions.map(p => String(p).trim().toUpperCase()));
+    filteredMembers = filteredMembers.filter(m => {
+      const pos = String(m.position || '').trim().toUpperCase();
+      return !posSet.has(pos);
+    });
+  }
   return Object.assign({}, data, { members: filteredMembers });
 }
 
 function verifyAccess(password) {
   const email = getCurrentUserEmail();
   const emailOk = isAllowedHRBP_(email);
-  const pwOk = String(password || '') === HRBP_PASSWORD;
+  const pwOk = String(password || '') === getHrbpPassword_() && getHrbpPassword_() !== '';
   let reason = '';
   if (!emailOk) reason = 'email';
   else if (!pwOk) reason = 'password';
@@ -252,7 +298,7 @@ function loadMembers() {
   const headers = values[0].map(h => String(h).trim());
   const I = idxMap(headers, [
     '사번','성명','조직(상위조직포함)','조직','조직장 성명','호봉','직군/직렬/직무',
-    '입사일','그룹입사일','퇴사일','재직상태','나이(만)','성별','최종학력','사외경력'
+    '입사일','그룹입사일','퇴사일','재직상태','나이(만)','성별','최종학력','사외경력','직책'
   ]);
   const today = new Date();
   const TEST_EMPS = ['ADMIN', 'COMPTEST'];
@@ -283,6 +329,7 @@ function loadMembers() {
       org2,
       level:     String(row[I['호봉']] || '').trim(),
       jobFn:     String(row[I['직군/직렬/직무']] || '').trim(),
+      position:  I['직책'] >= 0 ? String(row[I['직책']] || '').trim() : '',
       grade:     'V',
       hireDate:  hireDate  ? Utilities.formatDate(hireDate, TZ, 'yyyy-MM-dd')  : '',
       mgr:       String(row[I['조직장 성명']] || '').trim(),
